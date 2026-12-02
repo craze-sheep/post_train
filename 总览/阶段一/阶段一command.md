@@ -45,7 +45,7 @@ nvidia-smi
 
 ```bash
 source .venv/bin/activate
-python -m pip install 'trl[peft]' datasets sqlglot pytest
+python -m pip install 'trl[peft]' datasets nltk sqlglot pytest
 
 python - <<'PY'
 import torch
@@ -61,6 +61,18 @@ print("datasets", datasets.__version__)
 print("cuda available", torch.cuda.is_available())
 PY
 python -m pip freeze > requirements-local.txt
+```
+
+Spider 官方 evaluator 还需要 NLTK 的 `punkt_tab` tokenizer 资源。首次评测前下载：
+
+```bash
+python -c "import nltk; print(nltk.download('punkt_tab'))"
+```
+
+如果下载被当前网络代理的安全校验拦截，并且你确认代理可信，可显式允许 NLTK 通过代理下载：
+
+```bash
+NLTK_ALLOW_PROXIED_URLOPEN=1 python -c "import nltk; print(nltk.download('punkt_tab'))"
 ```
 
 ## 2. 检查 Spider 数据和数据库
