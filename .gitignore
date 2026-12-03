@@ -35,3 +35,7 @@ testsuitedatabases.zip
 .DS_Store
 ._*
 __MACOSX/
+
+# Featurize platform local directories
+.ssh/
+system/
