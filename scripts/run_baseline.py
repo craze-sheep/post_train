@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Generate Spider SQL predictions with a quantized causal language model."""
+"""Generate Spider SQL predictions with configurable model precision."""
 
 import argparse
+import hashlib
 import json
+import os
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 
 import torch
@@ -187,6 +190,73 @@ def predict_row(index, row, tables, tokenizer, model, device, args):
     return record
 
 
+def write_json_atomic(path: Path, value: dict) -> None:
+    temporary_path = path.with_name(path.name + ".tmp")
+    with temporary_path.open("w", encoding="utf-8") as handle:
+        json.dump(value, handle, ensure_ascii=False, indent=2)
+        handle.write("\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary_path, path)
+
+
+def index_checksum(indices) -> str:
+    payload = "\n".join(str(index) for index in indices).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+def build_model_load_kwargs(dtype: str) -> dict:
+    if dtype not in {"fp16", "bf16", "nf4"}:
+        raise ValueError(f"Unsupported dtype: {dtype}")
+    compute_dtype = torch.bfloat16 if dtype == "bf16" else torch.float16
+    load_kwargs = {"dtype": compute_dtype}
+    if dtype == "nf4":
+        load_kwargs["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_compute_dtype=compute_dtype,
+            bnb_4bit_use_double_quant=True,
+        )
+    return load_kwargs
+
+
+def publish_prediction_files(
+    partial_pred_path: Path,
+    partial_meta_path: Path,
+    pred_path: Path,
+    meta_path: Path,
+    expected_indices,
+) -> int:
+    expected_indices = list(expected_indices)
+    metadata = [
+        json.loads(line)
+        for line in partial_meta_path.read_text(encoding="utf-8").splitlines()
+    ]
+    predictions = partial_pred_path.read_text(encoding="utf-8").splitlines()
+    actual_indices = [record.get("index") for record in metadata]
+    metadata_predictions = [
+        (record.get("pred_sql") or "__NO_PREDICTION__").replace("\n", " ")
+        for record in metadata
+    ]
+
+    if actual_indices != expected_indices:
+        raise ValueError(
+            f"metadata indices mismatch: expected {len(expected_indices)} rows, "
+            f"received {len(actual_indices)}"
+        )
+    if len(predictions) != len(expected_indices):
+        raise ValueError(
+            f"prediction row count mismatch: expected {len(expected_indices)}, "
+            f"received {len(predictions)}"
+        )
+    if predictions != metadata_predictions:
+        raise ValueError("prediction SQL rows do not match metadata records")
+
+    os.replace(partial_pred_path, pred_path)
+    os.replace(partial_meta_path, meta_path)
+    return len(expected_indices)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="Qwen/Qwen2.5-Coder-3B-Instruct")
@@ -197,34 +267,34 @@ def main():
     parser.add_argument("--tables", required=True, help="Spider tables.json path")
     parser.add_argument("--prompt-version", choices=["base", "prompt_v2"], default="base")
     parser.add_argument("--output-dir", default="outputs/baseline")
-    parser.add_argument("--limit", type=int, default=50)
+    parser.add_argument(
+        "--limit", type=int, default=None, help="Maximum rows; default is the full input"
+    )
     parser.add_argument("--offset", type=int, default=0)
+    parser.add_argument("--dtype", choices=["fp16", "bf16", "nf4"], default="fp16")
     parser.add_argument("--max-input-tokens", type=int, default=2048)
     parser.add_argument("--max-new-tokens", type=int, default=256)
     args = parser.parse_args()
+    if args.offset < 0 or (args.limit is not None and args.limit < 1):
+        parser.error("Offset must be non-negative and limit must be positive")
     if args.max_input_tokens < 1 or args.max_new_tokens < 1:
         parser.error("Token limits must be positive")
     device_map = "auto" if args.device == "auto" else {"": torch.device(args.device)}
 
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    records = json.loads(Path(args.dev).read_text())[args.offset : args.offset + args.limit]
+    dev_rows = json.loads(Path(args.dev).read_text())
+    end = args.offset + args.limit if args.limit is not None else None
+    records = dev_rows[args.offset:end]
     tables = load_tables(Path(args.tables))
 
-    quant_config = BitsAndBytesConfig(
-        load_in_4bit=True,
-        bnb_4bit_quant_type="nf4",
-        bnb_4bit_compute_dtype=torch.float16,
-        bnb_4bit_use_double_quant=True,
-    )
     tokenizer = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     model = AutoModelForCausalLM.from_pretrained(
         args.model,
-        quantization_config=quant_config,
+        **build_model_load_kwargs(args.dtype),
         device_map=device_map,
-        dtype=torch.float16,
         trust_remote_code=True,
     )
     model.eval()
@@ -233,17 +303,79 @@ def main():
     stem = f"{args.prompt_version}_{args.offset}_{args.offset + len(records)}"
     pred_path = output_dir / f"{stem}.pred.sql"
     meta_path = output_dir / f"{stem}.jsonl"
-    with pred_path.open("w") as pred_file, meta_path.open("w") as meta_file:
-        for index, row in enumerate(records, start=args.offset):
-            record = predict_row(index, row, tables, tokenizer, model, device, args)
-            # Spider skips blank predictions. Use an invalid statement so failures count.
-            prediction = record["pred_sql"] or "__NO_PREDICTION__"
-            pred_file.write(prediction.replace("\n", " ") + "\n")
-            meta_file.write(json.dumps(record, ensure_ascii=False) + "\n")
-            print(f"[{index}] {record['db_id']} -> {record['error'] or prediction}")
+    partial_pred_path = pred_path.with_name(pred_path.name + ".partial")
+    partial_meta_path = meta_path.with_name(meta_path.name + ".partial")
+    manifest_path = output_dir / f"{stem}.manifest.json"
+    expected_indices = list(range(args.offset, args.offset + len(records)))
+    manifest = {
+        "status": "running",
+        "incomplete": True,
+        "model": args.model,
+        "prompt_version": args.prompt_version,
+        "dtype": args.dtype,
+        "compute_dtype": "bf16" if args.dtype == "bf16" else "fp16",
+        "quantization": "nf4_4bit" if args.dtype == "nf4" else None,
+        "offset": args.offset,
+        "requested_limit": args.limit,
+        "expected_rows": len(records),
+        "completed_rows": 0,
+        "expected_index_checksum": index_checksum(expected_indices),
+        "started_at": datetime.now(timezone.utc).isoformat(),
+    }
+    write_json_atomic(manifest_path, manifest)
+
+    written = 0
+    try:
+        with partial_pred_path.open("w", encoding="utf-8") as pred_file, partial_meta_path.open(
+            "w", encoding="utf-8"
+        ) as meta_file:
+            for index, row in enumerate(records, start=args.offset):
+                record = predict_row(index, row, tables, tokenizer, model, device, args)
+                # Spider skips blank predictions. Use an invalid statement so failures count.
+                prediction = record["pred_sql"] or "__NO_PREDICTION__"
+                pred_file.write(prediction.replace("\n", " ") + "\n")
+                meta_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+                written += 1
+                print(f"[{index}] {record['db_id']} -> {record['error'] or prediction}")
+            pred_file.flush()
+            os.fsync(pred_file.fileno())
+            meta_file.flush()
+            os.fsync(meta_file.fileno())
+
+        manifest["completed_rows"] = publish_prediction_files(
+            partial_pred_path,
+            partial_meta_path,
+            pred_path,
+            meta_path,
+            expected_indices,
+        )
+        manifest.update(
+            {
+                "status": "complete",
+                "incomplete": False,
+                "finished_at": datetime.now(timezone.utc).isoformat(),
+                "completed_index_checksum": manifest["expected_index_checksum"],
+                "prediction_file": pred_path.name,
+                "metadata_file": meta_path.name,
+            }
+        )
+        write_json_atomic(manifest_path, manifest)
+    except BaseException as exc:
+        manifest.update(
+            {
+                "status": "failed",
+                "incomplete": True,
+                "completed_rows": written,
+                "finished_at": datetime.now(timezone.utc).isoformat(),
+                "error": f"{type(exc).__name__}: {exc}",
+            }
+        )
+        write_json_atomic(manifest_path, manifest)
+        raise
 
     print(f"Predictions: {pred_path}")
     print(f"Metadata:    {meta_path}")
+    print(f"Run status:  {manifest_path}")
 
 
 if __name__ == "__main__":

@@ -27,7 +27,7 @@ data/bird/
 data/spider/database/
 data/spider/test_database/
 
-# Upstream Test Suite evaluator and its downloaded databases are prepared locally
+# Restore the upstream evaluator from the pinned commit described in the docs.
 third_party/test-suite-sql-eval/
 testsuitedatabases.zip
 

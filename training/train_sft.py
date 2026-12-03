@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""QLoRA supervised fine-tuning for text-to-SQL on a single 8 GB GPU.
+"""QLoRA supervised fine-tuning for Text-to-SQL on a single GPU.
 
-Training data is JSONL with ``prompt`` and ``completion`` fields, the format
-produced in docs/phases1/commands.md. Prompts are rendered with the tokenizer's
-chat template so that training context matches what scripts/run_baseline.py
-sends at inference, and the loss is computed on the SQL completion only.
+Training data is JSONL with ``prompt`` and ``completion`` fields as described
+in docs/experiment_protocol.md. Prompts are rendered with the tokenizer's chat
+template so that training context matches what scripts/run_baseline.py sends
+at inference, and the loss is computed on the SQL completion only.
 
 Records that do not fit ``--max-length`` are not dropped silently: the schema
 prefix is shortened until the sequence fits, keeping the question, the
