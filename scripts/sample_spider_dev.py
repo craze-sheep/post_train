@@ -11,7 +11,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[1]
+SPIDER_DIR = Path("/home/featurize/data/spider")
+OUTPUT_ROOT = Path(__file__).resolve().parents[1] / "outputs"
 
 
 def sha256_file(path):
@@ -102,11 +103,11 @@ def stratified_indices(rows, difficulties, target, seed):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dev", type=Path, default=ROOT / "data/spider/dev.json")
-    parser.add_argument("--db-dir", type=Path, default=ROOT / "data/spider/database")
+    parser.add_argument("--dev", type=Path, default=SPIDER_DIR / "dev.json")
+    parser.add_argument("--db-dir", type=Path, default=SPIDER_DIR / "database")
     parser.add_argument("--target", type=int, default=200)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "outputs/dev_fast/sample_200")
+    parser.add_argument("--output-dir", type=Path, default=OUTPUT_ROOT / "dev_fast/sample_200")
     args = parser.parse_args()
     if args.target < 1:
         parser.error("--target must be positive")

@@ -6,8 +6,12 @@ import hashlib
 import json
 import os
 import re
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
+
+SPIDER_DIR = Path("/home/featurize/data/spider")
+OUTPUT_ROOT = Path(__file__).resolve().parents[1] / "outputs"
 
 import torch
 from sqlglot import exp, parse_one
@@ -263,10 +267,10 @@ def main():
     parser.add_argument(
         "--device", default="auto", help="Model placement, e.g. auto, cuda:0, cuda:1 or cpu"
     )
-    parser.add_argument("--dev", required=True, help="Spider dev.json path")
-    parser.add_argument("--tables", required=True, help="Spider tables.json path")
+    parser.add_argument("--dev", type=Path, default=SPIDER_DIR / "dev.json")
+    parser.add_argument("--tables", type=Path, default=SPIDER_DIR / "tables.json")
     parser.add_argument("--prompt-version", choices=["base", "prompt_v2"], default="base")
-    parser.add_argument("--output-dir", default="outputs/baseline")
+    parser.add_argument("--output-dir", type=Path, default=OUTPUT_ROOT / "baseline")
     parser.add_argument(
         "--limit", type=int, default=None, help="Maximum rows; default is the full input"
     )
@@ -281,7 +285,7 @@ def main():
         parser.error("Token limits must be positive")
     device_map = "auto" if args.device == "auto" else {"": torch.device(args.device)}
 
-    output_dir = Path(args.output_dir)
+    output_dir = args.output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
     dev_rows = json.loads(Path(args.dev).read_text())
     end = args.offset + args.limit if args.limit is not None else None
