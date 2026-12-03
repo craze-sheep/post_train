@@ -53,31 +53,28 @@ git remote add origin git@github.com:craze-sheep/post_train.git
 ## 目录结构
 
 ```text
-data/
-├── processed/                 # 处理后的训练数据，生成文件不纳入 Git
-└── spider/                    # Spider JSON、schema 和 gold SQL
-docs/
-├── README.md                  # 文档总索引
-├── project_plan.md            # 总体规划
-├── experiment_protocol.md     # 固定实验协议
-├── commands.md                # 阶段命令入口
-├── experiment_log.md          # 实验运行日志
-├── problem_discovery.md       # 问题发现和验证证据
-├── results.md                 # 正式结果汇总
-├── interview_story.md         # 面试叙述
-├── experiments/               # 分阶段实验记录
-└── templates/                 # 文档模板
-outputs/                       # 本地预测、checkpoint 和日志等原始产物
-reports/                       # 汇总报告和表格
-scripts/                       # 推理、SQL 执行和数据处理入口
-training/                     # 训练入口
-tests/                        # SQL 沙箱和其他自动化测试
-third_party/                  # 官方评测代码和本地依赖（按固定 commit 手动恢复）
+# 仓库（持久化云盘，跟随账号）
+/home/featurize/work/
+├── data/
+│   └── spider/                # Spider JSON、schema 和 gold SQL（已同步）
+├── docs/
+├── reports/
+├── scripts/
+├── tests/
+└── training/
+
+# 数据集与产物（本地高速磁盘，实例销毁后删除，需按需重新下载/生成）
+/home/featurize/data/
+├── spider/                    # Spider 数据库文件（database/）和处理后文件
+│   └── database/
+├── processed/                 # 处理后的训练数据（prepare_sft_data.py 生成）
+├── bird/                      # BIRD 数据集（阶段四）
+└── outputs/                   # 推理预测、checkpoint 和日志等原始产物
 ```
 
 ## 产物状态
 
-`outputs/` 由 `.gitignore` 排除，原始产物必须和实验日志中的 manifest、配置和数据 checksum 对应。当前目录中的 `dev_fast`、`dev_full`、`dev_full_user` 和 `qlora_resume_test` 是已有本地验证材料。它们可以用于定位问题和验证流程，进入正式结果前还需要满足协议中的数据范围、Prompt、模型精度和评测要求。
+`/home/featurize/data/outputs/` 由 `.gitignore` 排除，原始产物必须和实验日志中的 manifest、配置和数据 checksum 对应。**注意：`/home/featurize/data/` 在实例销毁后自动清空**，重要产物需及时整理记录（manifest、指标数字写入 `docs/`）以便下次实例复现。
 
 问题发现文档可以记录开发阶段的异常。结果汇总只能引用完整评测、固定配置和可复现产物。发现问题时先更新 `docs/problem_discovery.md`，修复并重跑后再更新对应阶段记录和 `docs/results.md`。
 
@@ -90,12 +87,14 @@ third_party/                  # 官方评测代码和本地依赖（按固定 co
 
 更详细的文档索引位于 [docs/README.md](docs/README.md)。
 
-## 在新机器上克隆并恢复环境
+## 在新实例上克隆并恢复环境
+
+Featurize 平台上，仓库克隆到 `/home/featurize/work`（持久化云盘），数据和产物放在 `/home/featurize/data`（本地高速磁盘，实例销毁后清空）。
 
 ```bash
-# 克隆仓库（SSH）
-git clone git@github.com:craze-sheep/post_train.git
-cd post_train
+# 克隆仓库到持久化目录（已存在则跳过）
+cd /home/featurize/work
+git clone https://github.com/craze-sheep/post_train.git .
 
 # 恢复 Test Suite evaluator（固定 commit）
 git clone https://github.com/taoyds/test-suite-sql-eval.git third_party/test-suite-sql-eval
@@ -113,14 +112,14 @@ pytest -q
 
 数据文件不在仓库中，需要另行准备（详见 [docs/commands.md](docs/commands.md) 的"数据和评测器"节）：
 
-- **Spider**：`data/spider/dev.json`、`tables.json`、`train_spider.json`、`train_others.json` 和 `data/spider/database/`
+- **Spider**：`/home/featurize/data/spider/dev.json`、`tables.json`、`train_spider.json`、`train_others.json` 和 `/home/featurize/data/spider/database/`
 - **Test Suite 数据库**：evaluator 要求的测试变体数据库
-- **BIRD**：填表从 <https://bird-bench.github.io/> 获取下载链接，解压到 `data/bird/`
+- **BIRD**：填表从 <https://bird-bench.github.io/> 获取下载链接，解压到 `/home/featurize/data/bird/`
 
-训练集划分已生成，可以直接使用 `data/processed/sft_train.jsonl` 和 `data/processed/algorithm_prompt_pool.jsonl`（见 `data/processed/split_manifest.json`）。如需重新生成：
+训练集划分已生成，可以直接使用 `/home/featurize/data/processed/sft_train.jsonl` 和 `/home/featurize/data/processed/algorithm_prompt_pool.jsonl`（见 `/home/featurize/data/processed/split_manifest.json`）。如需重新生成：
 
 ```bash
-python scripts/prepare_sft_data.py --spider-dir data/spider --output-dir data/processed
+python scripts/prepare_sft_data.py --spider-dir /home/featurize/data/spider --output-dir /home/featurize/data/processed
 ```
 
 ## 运行前检查

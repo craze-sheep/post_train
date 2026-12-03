@@ -36,7 +36,7 @@ Known limits (keep these in mind when reporting results):
 
 Usage:
     python scripts/run_sql_executor.py \
-        --db data/spider/database/cinema/cinema.sqlite \
+        --db /home/featurize/data/spider/database/cinema/cinema.sqlite \
         --sql 'SELECT COUNT(*) FROM film'
 
 Exit codes: 0 ok, 2 policy/invalid parse, 3 timeout, 4 budget, 5 SQL error,

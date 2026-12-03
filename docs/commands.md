@@ -20,10 +20,10 @@ CPU 阶段先确认 Spider JSON、schema、数据库文件和 Test Suite evaluat
 
 ### Spider 训练集划分（已生成）
 
-运行 `scripts/prepare_sft_data.py` 生成 `data/processed/sft_train.jsonl`、`data/processed/algorithm_prompt_pool.jsonl` 和 `data/processed/split_manifest.json`。划分已完成（见 manifest），重新生成须保持 `--seed 42 --sft-ratio 0.8`，结果须与 manifest 中的 sha256 一致：
+运行 `scripts/prepare_sft_data.py` 生成 `/home/featurize/data/processed/sft_train.jsonl`、`/home/featurize/data/processed/algorithm_prompt_pool.jsonl` 和 `/home/featurize/data/processed/split_manifest.json`。划分已完成（见 manifest），重新生成须保持 `--seed 42 --sft-ratio 0.8`，结果须与 manifest 中的 sha256 一致：
 
 ```bash
-python scripts/prepare_sft_data.py --spider-dir data/spider --output-dir data/processed
+python scripts/prepare_sft_data.py --spider-dir /home/featurize/data/spider --output-dir /home/featurize/data/processed
 ```
 
 当前结果：4,727 条唯一样本（3,782 sft_train / 945 algorithm_prompt_pool）。
@@ -33,12 +33,12 @@ python scripts/prepare_sft_data.py --spider-dir data/spider --output-dir data/pr
 BIRD 官方下载需要填写表单后获取链接：<https://bird-bench.github.io/>。下载后：
 
 ```bash
-# 解压到 data/bird/（.gitignore 已排除该目录）
-unzip bird_dev.zip -d data/bird/
+# 解压到 /home/featurize/data/bird/（实例销毁会删除，重要产物及时备份）
+unzip bird_dev.zip -d /home/featurize/data/bird/
 # 记录文件 checksum，写入 docs/experiment_log.md
-sha256sum data/bird/dev.json data/bird/dev_databases/*/  > data/bird/checksum.txt
+sha256sum /home/featurize/data/bird/dev.json /home/featurize/data/bird/dev_databases/*/  > /home/featurize/data/bird/checksum.txt
 # 确认 db_id 清单（阶段四协议要求按 db_id 划分 bird_dev / bird_holdout）
-python -c "import json; rows=json.load(open('data/bird/dev.json')); dbs=sorted({r['db_id'] for r in rows}); print(len(dbs),'databases,', len(rows),'rows')"
+python -c "import json; rows=json.load(open('/home/featurize/data/bird/dev.json')); dbs=sorted({r['db_id'] for r in rows}); print(len(dbs),'databases,', len(rows),'rows')"
 ```
 
 BIRD 数据就位后解除 `docs/experiments/phase_04_bird.md` 中的阻塞标记。
@@ -60,7 +60,7 @@ git -C third_party/test-suite-sql-eval checkout e97acc546ecbee8fa27fa8dbf025ef61
 
 ## 开发阶段快速验证
 
-需要检查 schema 渲染、Prompt、模型输出提取或评测入口时，可以运行 `scripts/sample_spider_dev.py` 生成按数据库和难度分层的快速样本。默认输出为 `outputs/dev_fast/sample_200/`，样本带有源 index、difficulty 和 manifest，使用与完整 Spider Dev 相同的 schema 和 evaluator。快速样本只用于调试和定位问题，不能进入 `docs/results.md`，正式质量结论必须回到完整 1,034 条 Dev。
+需要检查 schema 渲染、Prompt、模型输出提取或评测入口时，可以运行 `scripts/sample_spider_dev.py` 生成按数据库和难度分层的快速样本。默认输出为 `/home/featurize/data/outputs/dev_fast/sample_200/`，样本带有源 index、difficulty 和 manifest，使用与完整 Spider Dev 相同的 schema 和 evaluator。快速样本只用于调试和定位问题，不能进入 `docs/results.md`，正式质量结论必须回到完整 1,034 条 Dev。
 
 ## SQL 执行器
 

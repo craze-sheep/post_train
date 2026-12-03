@@ -12,7 +12,7 @@ from pathlib import Path
 
 
 SPIDER_DIR = Path("/home/featurize/data/spider")
-OUTPUT_ROOT = Path(__file__).resolve().parents[1] / "outputs"
+OUTPUT_ROOT = Path("/home/featurize/data/outputs")
 
 
 def sha256_file(path):

@@ -6,7 +6,7 @@
 
 ## 数据
 
-- Spider Dev 使用固定版本的完整 `data/spider/dev.json`，共 1,034 条。
+- Spider Dev 使用固定版本的完整 `/home/featurize/data/spider/dev.json`，共 1,034 条。
 - Spider Train 使用官方 `train_spider.json` 和 `train_others.json` 的合并集。两个文件共 8,659 条原始记录，先按 `(db_id, normalized gold SQL)` 聚合近重复样本，再按固定 seed 划分为完整 `sft_train` 和 `algorithm_prompt_pool`。
 - `sft_train` 只用于 SFT loss。
 - `algorithm_prompt_pool` 用于 DPO、OPD、GRPO 和同 token 预算的 Continue-SFT 对照。
@@ -80,4 +80,4 @@ SFT JSONL 每行至少包含 `prompt` 和 `completion` 两个字段，可以附�
 - 运行开始/结束时间、峰值显存和重试信息。
 - 基线推理还必须保存 per-run manifest 的 `expected_rows`、`completed_rows`、`incomplete` 和样本 index checksum。预测 SQL 与 JSONL 先写入 `.partial` 文件，只有行数、内容和 index 校验通过后才发布正式文件。
 
-`outputs/` 保存原始产物，`reports/` 保存从原始产物生成的汇总。正式结果表不能引用没有 manifest 或无法定位原始预测的数字。
+`/home/featurize/data/outputs/` 保存原始产物，`reports/` 保存从原始产物生成的汇总。正式结果表不能引用没有 manifest 或无法定位原始预测的数字。

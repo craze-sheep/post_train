@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 PROCESSED_DATA_DIR = Path("/home/featurize/data/processed")
-OUTPUT_ROOT = Path(__file__).resolve().parents[1] / "outputs"
+OUTPUT_ROOT = Path("/home/featurize/data/outputs")
 
 import torch
 from datasets import Dataset
