@@ -50,7 +50,12 @@ def parse_args(argv=None):
     parser.add_argument("--train-file", type=Path, required=True, help="JSONL with prompt/completion")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--limit", type=int, default=None, help="Use only the first N rows")
-    parser.add_argument("--max-length", type=int, default=512)
+    parser.add_argument(
+        "--max-length",
+        type=int,
+        default=1024,
+        help="Protocol-pinned value; 512 truncates ~25% of Hard/Extra schemas",
+    )
     parser.add_argument("--max-steps", type=int, default=-1, help="Optimizer steps; -1 means epochs")
     parser.add_argument("--num-train-epochs", type=float, default=1.0)
     parser.add_argument("--per-device-train-batch-size", type=int, default=1)

@@ -38,7 +38,7 @@
 
 SFT JSONL 每行至少包含 `prompt` 和 `completion` 两个字段，可以附带 `db_id`、`question` 和原始样本 ID 以便追踪。`prompt` 包含冻结的 schema、问题和指令，`completion` 只包含目标 SQL。completion-only loss 只监督 SQL，不监督 schema 和问题文本。
 
-- SFT 使用完整固定 `sft_train`，训练周期、global batch、学习率、sequence length 和 seed 固定。
+- SFT 使用完整固定 `sft_train`，训练周期、global batch、学习率、sequence length 和 seed 固定。SFT `--max-length` 固定为 **1024**，确保 Spider Hard/Extra 样本的 schema 不被截断（512 下约 25% 样本触发截断）。
 - 主训练方法是 3B LoRA/QLoRA。QLoRA 的 NF4 只表示训练显存方案，不改变 FP16 基线定义。
 - DPO 使用完整 `algorithm_prompt_pool` 生成候选。每题生成 8 个候选，chosen 必须执行正确，rejected 优先选可执行但语义错误的 hard negative。
 - DPO 必须有同初始化、同 prompt pool、同训练 token 和同更新步数的 Continue-SFT 对照。
