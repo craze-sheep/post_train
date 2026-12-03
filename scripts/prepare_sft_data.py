@@ -5,10 +5,7 @@ Reads train_spider.json and train_others.json, deduplicates by (db_id, normalise
 then writes two JSONL files and a manifest with checksums.
 
 Usage:
-    python scripts/prepare_sft_data.py \
-        --spider-dir data/spider \
-        --output-dir data/processed \
-        [--sft-ratio 0.8] [--seed 42]
+    python scripts/prepare_sft_data.py [--spider-dir PATH] [--output-dir PATH]
 
 The normalisation rule applied to SQL for deduplication is:
     lowercase + collapse consecutive whitespace to a single space + strip
@@ -27,6 +24,9 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+
+SPIDER_DIR = Path("/home/featurize/data/spider")
+PROCESSED_DATA_DIR = Path("/home/featurize/data/processed")
 
 
 # ---------------------------------------------------------------------------
@@ -102,8 +102,8 @@ def write_json_atomic(path: Path, value: dict) -> None:
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--spider-dir", type=Path, default=Path("data/spider"))
-    parser.add_argument("--output-dir", type=Path, default=Path("data/processed"))
+    parser.add_argument("--spider-dir", type=Path, default=SPIDER_DIR)
+    parser.add_argument("--output-dir", type=Path, default=PROCESSED_DATA_DIR)
     parser.add_argument("--sft-ratio", type=float, default=0.8,
                         help="Fraction of deduplicated rows assigned to sft_train")
     parser.add_argument("--seed", type=int, default=42)

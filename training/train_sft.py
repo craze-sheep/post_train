@@ -18,9 +18,13 @@ import argparse
 import json
 import math
 import os
+import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+
+PROCESSED_DATA_DIR = Path("/home/featurize/data/processed")
+OUTPUT_ROOT = Path(__file__).resolve().parents[1] / "outputs"
 
 import torch
 from datasets import Dataset
@@ -47,8 +51,13 @@ def parse_args(argv=None):
         description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
     parser.add_argument("--model", default="Qwen/Qwen2.5-Coder-3B-Instruct")
-    parser.add_argument("--train-file", type=Path, required=True, help="JSONL with prompt/completion")
-    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument(
+        "--train-file",
+        type=Path,
+        default=PROCESSED_DATA_DIR / "sft_train.jsonl",
+        help="JSONL with prompt/completion",
+    )
+    parser.add_argument("--output-dir", type=Path, default=OUTPUT_ROOT / "sft")
     parser.add_argument("--limit", type=int, default=None, help="Use only the first N rows")
     parser.add_argument(
         "--max-length",
