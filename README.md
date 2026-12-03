@@ -6,6 +6,10 @@
 
 远程仓库：[github.com/craze-sheep/post_train](https://github.com/craze-sheep/post_train)
 
+```bash
+git remote add origin git@github.com:craze-sheep/post_train.git
+```
+
 ## 先看什么
 
 建议按下面顺序阅读：
@@ -85,6 +89,39 @@ third_party/                  # 官方评测代码和本地依赖（按固定 co
 - `tests/test_sql_sandbox.py` 验证 SQL 沙箱的权限、超时、连接恢复和数据库无副作用。
 
 更详细的文档索引位于 [docs/README.md](docs/README.md)。
+
+## 在新机器上克隆并恢复环境
+
+```bash
+# 克隆仓库（SSH）
+git clone git@github.com:craze-sheep/post_train.git
+cd post_train
+
+# 恢复 Test Suite evaluator（固定 commit）
+git clone https://github.com/taoyds/test-suite-sql-eval.git third_party/test-suite-sql-eval
+git -C third_party/test-suite-sql-eval checkout e97acc546ecbee8fa27fa8dbf025ef61493a876c
+
+# 创建虚拟环境并安装依赖
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-local.txt
+
+# 验证入口和沙箱
+python -m compileall scripts training tests
+pytest -q
+```
+
+数据文件不在仓库中，需要另行准备（详见 [docs/commands.md](docs/commands.md) 的"数据和评测器"节）：
+
+- **Spider**：`data/spider/dev.json`、`tables.json`、`train_spider.json`、`train_others.json` 和 `data/spider/database/`
+- **Test Suite 数据库**：evaluator 要求的测试变体数据库
+- **BIRD**：填表从 <https://bird-bench.github.io/> 获取下载链接，解压到 `data/bird/`
+
+训练集划分已生成，可以直接使用 `data/processed/sft_train.jsonl` 和 `data/processed/algorithm_prompt_pool.jsonl`（见 `data/processed/split_manifest.json`）。如需重新生成：
+
+```bash
+python scripts/prepare_sft_data.py --spider-dir data/spider --output-dir data/processed
+```
 
 ## 运行前检查
 
