@@ -24,9 +24,7 @@
 | P-002 | Prompt 基线 | 增强约束可能诱导模型增加无关 JOIN，产生字段归属错误 | investigating | 说明 Prompt 改写会改变 schema linking 行为 |
 | P-003 | Prompt 基线 | 分组键从稳定 ID 变成姓名，重复姓名时语义发生变化 | observed | 说明 SQL 正确性不能只看表面字段和可执行性 |
 | P-004 | Prompt 基线 | 宠物类型字段被放到错误的表，导致 SQL 执行失败 | observed | 说明 schema linking 错误需要按字段归属定位 |
-| P-005 | 评测系统 | SQL 沙箱与官方 TSA evaluator 的执行路径分离 | controlled | 说明安全验证和质量评测必须分别声明边界 |
 | P-006 | 推理入口 | 基线脚本曾硬编码 NF4，与正式 FP16 基线协议冲突 | resolved | 说明实验计划必须落实到可配置入口 |
-| P-007 | 训练工程 | QLoRA 恢复链路已验证，但短训练不能证明正式质量提升 | controlled | 说明训练可用性、收敛和任务质量是不同验证层 |
 | P-008 | 结果追溯 | Base 预测文件不完整，文件名仍声称覆盖 1,034 条，且缺少 manifest 和 evaluator 输出 | observed | 说明文件名不能替代完整性校验和运行追溯 |
 | P-009 | 结果追溯 | 中断运行会留下看似完整的预测文件，旧入口没有完整性自校验 | controlled | 说明正式入口必须以行数、索引和 manifest 状态共同发布结果 |
 
@@ -131,31 +129,6 @@ Prompt v2 增加“只能使用 schema 中的表和字段”“不要解释”�
 
 “我没有把执行失败简单归因于模型太小，而是定位到属性所属表错误。之后在错误标签和偏好数据里单独记录字段归属，让后续训练目标对应具体失败模式。”
 
-## P-005 官方 evaluator 与 SQL 沙箱边界分离
-
-### 现象
-
-SQL 沙箱测试可以验证只读权限、authorizer、超时、连接恢复和数据库无副作用。官方 Spider Test Suite evaluator 使用自己的 SQLite 执行流程，并没有调用本项目沙箱。
-
-### 证据
-
-- `tests/test_sql_sandbox.py`
-- `scripts/run_sql_executor.py`
-- `third_party/test-suite-sql-eval/evaluation.py`
-- 当前沙箱测试产物与官方 TSA 产物分别归档
-
-### 影响
-
-不能把沙箱测试通过描述成官方 TSA 执行过程已经受到同样的安全限制。两者的目的不同，前者验证候选执行边界，后者保持官方质量指标语义。
-
-### 控制
-
-结果报告分开写安全测试和 TSA。若后续把沙箱接入 evaluator，必须单独验证 Test Suite 的执行语义没有改变。
-
-### 面试表达
-
-“我发现安全执行器和官方质量评测不是同一条执行路径，所以没有把沙箱测试结果包装成 TSA 安全保证。报告中把安全边界和质量指标分开，避免实验结论越过证据范围。”
-
 ## P-006 基线脚本精度配置与协议冲突
 
 ### 现象
@@ -178,26 +151,6 @@ SQL 沙箱测试可以验证只读权限、authorizer、超时、连接恢复和
 ### 面试表达
 
 “我在正式租卡前做了实验协议和代码入口的交叉检查，发现脚本默认 NF4，而计划要求 FP16。这个问题如果不修，会把模型规模效应和量化效应混在一起，所以我先增加显式精度配置和运行状态记录，再开始四组对照。”
-
-## P-007 训练恢复可用不等于任务质量已验证
-
-### 现象
-
-本地 QLoRA 训练和 checkpoint 恢复链路已经跑通，20 步训练的 loss 为有限值，恢复后 global step 连续。但该运行使用 100 条样本和 512 token 配置，不能证明完整 SFT 收敛或 SQL 质量提升。
-
-### 证据
-
-- `outputs/qlora_resume_test/run_summary.json`
-- `outputs/qlora_resume_test/dataset_stats.json`
-- `outputs/qlora_resume_test/checkpoint-20/`
-
-### 控制
-
-把训练可用性、数据覆盖、正式收敛和 Spider/BIRD 质量分成不同状态。正式结果必须来自完整固定 `sft_train`，并在 Spider Dev 和 BIRD 上按协议评测。
-
-### 面试表达
-
-“我把 checkpoint 恢复验证当成工程闭环证据，把它和模型质量证据分开。这样可以明确说明训练系统已经可恢复，但不会把短训练 loss 下降误说成任务效果提升。”
 
 ## P-008 预测文件不完整且文件名误导
 
