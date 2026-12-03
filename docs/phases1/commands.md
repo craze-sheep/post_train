@@ -1,15 +1,17 @@
 # 阶段一：4060 本地开发命令
 
-工作目录是 `/home/lzy/project/interview`。当前机器识别到 RTX 4060 Laptop GPU，显存 8 GB。仓库已有 Spider 数据、官方 evaluator 和 `local_baseline.py`。目前还没有 SQL 沙箱、QLoRA 训练入口、项目测试或 DeepSpeed 配置，所以前半部分可以直接执行，后半部分要等对应脚本补齐。
+工作目录是 `/home/lzy/project/interview`。当前机器识别到 RTX 4060 Laptop GPU，显存 8 GB。仓库已有 Spider 数据、官方 Test Suite evaluator、SQL 沙箱、`scripts/run_baseline.py` 和 `training/train_sft.py`。DeepSpeed 配置仍未加入。
 
-项目 `.gitignore` 会排除虚拟环境、生成输出、Spider 大型数据库目录和单独克隆的 `third_party/spider`。这些文件在当前工作区仍保留，因此下面命令可在本机执行。新机器克隆项目后，需要重新准备第三方 evaluator 和 Spider 数据库文件。
+项目 `.gitignore` 会排除虚拟环境、生成输出和 Spider 大型数据库目录。新机器克隆项目后，需要重新准备 Spider 数据库和 Test Suite 数据库文件。
 
 ```bash
 cd /home/lzy/project/interview
-if [ ! -f third_party/spider/evaluation.py ]; then
-  git clone https://github.com/taoyds/spider.git third_party/spider
+if [ ! -f third_party/test-suite-sql-eval/evaluation.py ]; then
+  git clone https://github.com/taoyds/test-suite-sql-eval.git third_party/test-suite-sql-eval
 fi
 ```
+
+Test Suite evaluator 所需的官方数据库不在代码仓库中。请从官方 Google Drive 下载 `testsuitedatabases.zip`，解压到 `third_party/test-suite-sql-eval/`，并确认 `database/concert_singer/concert_singer.sqlite` 存在。
 
 Spider 的 JSON 数据文件和 gold SQL 会进入小仓库。`data/spider/database/` 与 `data/spider/test_database/` 下的 SQLite/原始数据库文件体积较大，不会进入 Git。新机器应从 Spider 数据发布渠道获取这些文件，并放到对应目录。
 
@@ -45,7 +47,7 @@ nvidia-smi
 
 ```bash
 source .venv/bin/activate
-python -m pip install 'trl[peft]' datasets nltk sqlglot pytest
+python -m pip install 'trl[peft]' datasets nltk sqlparse sqlglot pytest
 
 python - <<'PY'
 import torch
@@ -63,7 +65,7 @@ PY
 python -m pip freeze > requirements-local.txt
 ```
 
-Spider 官方 evaluator 还需要 NLTK 的 `punkt_tab` tokenizer 资源。首次评测前下载：
+Test Suite evaluator 还需要 NLTK 的 `punkt_tab` tokenizer 资源。首次评测前下载：
 
 ```bash
 python -c "import nltk; print(nltk.download('punkt_tab'))"
@@ -110,7 +112,7 @@ sha256sum data/spider/train_spider.json data/spider/dev.json \
 
 ## 3. 运行 Base 和 Prompt baseline
 
-### `local_baseline.py` 的功能
+### `scripts/run_baseline.py` 的功能
 
 这个脚本用于建立未训练模型的 Text-to-SQL 基线。它完成以下步骤：
 
@@ -120,9 +122,9 @@ sha256sum data/spider/train_spider.json data/spider/dev.json \
 4. 使用 `BitsAndBytesConfig` 以 NF4 4-bit 方式加载 `Qwen/Qwen2.5-Coder-3B-Instruct`。
 5. 使用 greedy decoding 生成 SQL，不进行采样。
 6. 清理 Markdown 代码围栏、解释文字和多余语句，只保留以 `SELECT` 或 `WITH` 开头的 SQL。
-7. 保存 Spider evaluator 使用的预测文件，以及包含问题、gold SQL、原始输出和预测 SQL 的 JSONL 元数据。
+7. 保存 Test Suite evaluator 使用的预测文件，以及包含问题、gold SQL、原始输出和预测 SQL 的 JSONL 元数据。
 
-它负责模型推理和结果落盘。SQL 执行准确率由后面的 Spider evaluator 计算，SQL 安全控制由独立沙箱负责。
+它负责模型推理和结果落盘。SQL 执行准确率由后面的 Test Suite evaluator 计算，SQL 安全控制由独立沙箱负责。
 
 先用 50 条验证模型下载、4-bit 推理和输出保存。模型默认为 `Qwen/Qwen2.5-Coder-3B-Instruct`。第一次运行需要网络下载模型权重。
 
@@ -130,7 +132,7 @@ sha256sum data/spider/train_spider.json data/spider/dev.json \
 mkdir -p outputs/dev_fast
 head -n 50 data/spider/dev_gold.sql > outputs/dev_fast/gold.sql
 
-python local_baseline.py \
+python scripts/run_baseline.py \
   --dev data/spider/dev.json \
   --tables data/spider/tables.json \
   --limit 50 \
@@ -139,18 +141,17 @@ python local_baseline.py \
   --prompt-version base \
   --output-dir outputs/dev_fast/base
 
-PYTHONPATH=third_party/spider python third_party/spider/evaluation.py \
+.venv/bin/python third_party/test-suite-sql-eval/evaluation.py \
   --gold outputs/dev_fast/gold.sql \
   --pred outputs/dev_fast/base/base_0_50.pred.sql \
-  --etype all \
-  --db data/spider/database \
-  --table data/spider/tables.json
+  --etype exec \
+  --db third_party/test-suite-sql-eval/database
 ```
 
-再用相同样本和解码参数运行 Prompt baseline。`local_baseline.py` 当前提供 `base` 和 `prompt_v2` 两种 Prompt。
+再用相同样本和解码参数运行 Prompt baseline。`scripts/run_baseline.py` 当前提供 `base` 和 `prompt_v2` 两种 Prompt。
 
 ```bash
-python local_baseline.py \
+python scripts/run_baseline.py \
   --dev data/spider/dev.json \
   --tables data/spider/tables.json \
   --limit 50 \
@@ -159,17 +160,16 @@ python local_baseline.py \
   --prompt-version prompt_v2 \
   --output-dir outputs/dev_fast/prompt_v2
 
-PYTHONPATH=third_party/spider python third_party/spider/evaluation.py \
+.venv/bin/python third_party/test-suite-sql-eval/evaluation.py \
   --gold outputs/dev_fast/gold.sql \
   --pred outputs/dev_fast/prompt_v2/prompt_v2_0_50.pred.sql \
-  --etype all \
-  --db data/spider/database \
-  --table data/spider/tables.json
+  --etype exec \
+  --db third_party/test-suite-sql-eval/database
 ```
 
 确认 smoke test 可重复后，将 `--limit 50` 改为 `--limit 100` 或 `--limit 200`，同时为每次运行使用不同的 `--output-dir`。正式比较时 Base 和 Prompt 必须使用相同样本、模型 revision、生成参数和 evaluator。
 
-通过标准是预测文件和 JSONL 元数据都生成，Spider evaluator 能完整跑完，错误样本仍保留在预测文件中。`local_baseline.py` 只负责生成 SQL，尚未接入安全沙箱。
+通过标准是预测文件和 JSONL 元数据都生成，Test Suite evaluator 能完整跑完，错误样本仍保留在预测文件中。`scripts/run_baseline.py` 只负责生成 SQL，SQL 执行由独立沙箱负责。
 
 ## 4. 准备 QLoRA smoke 数据
 
@@ -217,7 +217,7 @@ PY
 
 ## 5. SQL 沙箱和安全测试
 
-当前仓库还没有沙箱实现，以下命令要等 `scripts/run_sql_executor.py` 和 `tests/test_sql_sandbox.py` 加入后再运行。沙箱至少要用只读 SQLite URI、`PRAGMA query_only`、SQLite authorizer 和 progress handler，并覆盖写操作拒绝、正常 SELECT、超时中止和连接恢复。
+SQL 沙箱已实现于 `scripts/run_sql_executor.py`，测试位于 `tests/test_sql_sandbox.py`。实现使用只读 SQLite URI、`PRAGMA query_only`、SQLite authorizer、单语句检查、progress handler 和隔离子进程，并覆盖写操作拒绝、正常 SELECT、超时中止、连接恢复和数据库无副作用。
 
 ```bash
 pytest -q tests/test_sql_sandbox.py
@@ -227,14 +227,14 @@ python scripts/run_sql_executor.py \
   --sql 'SELECT COUNT(*) FROM film'
 ```
 
-通过标准是安全测试通过，写入/DDL/多语句被拒绝，长查询能在时限内终止，之后的正常 SELECT 仍可执行，原始数据库文件没有变化。
+当前验证结果为 `185 passed`。CLI 示例返回 `COUNT(*) = 5` 且 `db_unchanged=True`。写入/DDL/多语句被拒绝，长查询能在时限内终止，超时后的正常 SELECT 仍可执行，原始数据库文件没有变化。当前测试验证沙箱自身，尚未把它接入 `scripts/run_baseline.py` 或 Test Suite evaluator 的完整流水线。
 
 ## 6. QLoRA 单卡训练 smoke test
 
-当前仓库还没有 `training/train_sft.py`。脚本加入后，先用 100 条、512 token、20 个 optimizer steps 检查 loss、显存、日志和 checkpoint。4060 8 GB 从 micro-batch 1 起步，使用 gradient accumulation 和 gradient checkpointing。
+先用 100 条、512 token、20 个 optimizer steps 检查 loss、显存、日志和 checkpoint。4060 8 GB 从 micro-batch 1 起步，使用 gradient accumulation 和 gradient checkpointing。
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 python training/train_sft.py \
+CUDA_VISIBLE_DEVICES=0 .venv/bin/python training/train_sft.py \
   --model Qwen/Qwen2.5-Coder-3B-Instruct \
   --train-file data/processed/sft_smoke.jsonl \
   --output-dir outputs/qlora_smoke_512 \
@@ -257,7 +257,7 @@ CUDA_VISIBLE_DEVICES=0 python training/train_sft.py \
 确认训练脚本同时保存 adapter、optimizer、scheduler、随机数状态和 Trainer 状态。用 `checkpoint-10` 恢复并继续训练，检查 global step 从 10 接续到 20，日志中有继续训练后的 loss。
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 python training/train_sft.py \
+CUDA_VISIBLE_DEVICES=0 .venv/bin/python training/train_sft.py \
   --model Qwen/Qwen2.5-Coder-3B-Instruct \
   --train-file data/processed/sft_smoke.jsonl \
   --output-dir outputs/qlora_resume_test \

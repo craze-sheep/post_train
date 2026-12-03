@@ -72,6 +72,7 @@ sentencepiece==0.2.3
 setuptools==84.2.1
 shellingham==1.5.4
 soupsieve==4.1.4
+sqlparse==0.6.1
 sqlglot==30.36.0
 sympy==1.14.0
 tokenizers==0.23.3

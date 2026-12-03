@@ -27,8 +27,11 @@ data/bird/
 data/spider/database/
 data/spider/test_database/
 
-# Upstream Spider checkout is cloned separately
-third_party/spider/
+# Upstream Test Suite evaluator and its downloaded databases are prepared locally
+third_party/test-suite-sql-eval/
+testsuitedatabases.zip
 
 # OS files
 .DS_Store
+._*
+__MACOSX/

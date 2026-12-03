@@ -14,7 +14,7 @@ Spider 1.0 Dev 是主开发评测集。完成 SFT 后立即加入 BIRD Mini-Dev 
 
 ## 2. 为什么先用 Spider
 
-Spider 的公开数据、数据库和官方 evaluator 适合建立第一条可复现基线。它支持 exact set match 和 execution accuracy，可以分别观察 SQL 形式是否一致，以及 SQL 在数据库上执行后的结果是否正确。
+Spider 的公开数据、数据库和官方 Test Suite evaluator 适合建立第一条可复现基线。Spider 主指标采用 Test Suite Accuracy，Exact Set Match 仅作为结构参考指标。
 
 Spider Dev 集用于所有阶段的统一比较。训练数据只使用 Spider Train，评测数据只使用 Dev。每次实验固定数据库版本、Prompt 模板、解码参数和评测脚本版本。
 
@@ -206,8 +206,8 @@ GRPO 只使用问题和 schema，不提供目标 SQL。模型针对同一问题�
 
 ### 5.2 主指标
 
-1. **Execution Accuracy**：生成 SQL 在数据库上的结果与标准答案一致。它是主指标。
-2. **Exact Set Match**：按 Spider evaluator 的 SQL 子句集合规则比较。它用于观察 SQL 结构学习情况。
+1. **Test Suite Accuracy**：生成 SQL 在官方测试数据库套件上的结果与标准答案一致。它是 Spider 主指标。
+2. **Exact Set Match**：按官方 Test Suite evaluator 的 SQL 子句集合规则比较，仅用于结构参考。
 3. **Syntax Valid Rate**：SQL 能被数据库解析的比例。
 4. **SQL Timeout/Error Rate**：超时、表不存在、字段不存在和数据库错误的比例；sandbox policy rejection 单独统计，评测器或数据库基础设施错误单独报告且不静默丢样本。
 5. **按难度分组的准确率**：Easy、Medium、Hard、Extra。
@@ -219,13 +219,13 @@ BIRD 阶段增加执行准确率和官方提供的效率指标。不同数据集
 
 必做版填写以下表格，1-2 周内完成：
 
-| 模型 | Spider Dev EM | Spider Dev EX | Syntax Valid | SQL Timeout/Error | Policy Reject | Infra Fail | BIRD Mini-Dev EX | BIRD Holdout EX | 平均输出 token |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Base | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 |
-| Prompt baseline | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 |
-| QLoRA-SFT | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 |
-| SFT → Continue-SFT（同 token 预算，可选） | 待测/不做 | 待测/不做 | 待测/不做 | 待测/不做 | 待测/不做 | 待测/不做 | 待测/不做 | 待测/不做 | 待测/不做 |
-| SFT → DPO | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 |
+| 模型 | Spider Dev TSA | Syntax Valid | SQL Timeout/Error | Policy Reject | Infra Fail | BIRD Mini-Dev EX | BIRD Holdout EX | 平均输出 token |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Base | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 |
+| Prompt baseline | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 |
+| QLoRA-SFT | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 |
+| SFT → Continue-SFT（同 token 预算，可选） | 待测/不做 | 待测/不做 | 待测/不做 | 待测/不做 | 待测/不做 | 待测/不做 | 待测/不做 | 待测/不做 |
+| SFT → DPO | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 |
 
 不要预先填写提升幅度。先跑 Base，之后所有提升都相对于同一 Base 和同一评测集计算。
 
@@ -233,7 +233,7 @@ BIRD 阶段增加执行准确率和官方提供的效率指标。不同数据集
 
 加分实验的结果单独报告，不与必做版混合：
 
-| 模型 | Spider Dev EX | BIRD Mini-Dev EX | 说明 |
+| 模型 | Spider Dev TSA | BIRD Mini-Dev EX | 说明 |
 |---|---:|---:|---|
 | SFT → OPD | 待测 | 待测 | 教师模型兼容性通过、单卡通过时填写 |
 | SFT → GRPO | 待测 | 待测 | 单卡 reward 验证通过时填写 |
@@ -323,7 +323,7 @@ MVP 固定 `r=16`、`1 epoch`、attention 投影层和最终 Prompt，先保证�
 
 这里的 OPD 指 **On-Policy Distillation**。学生模型先根据 Spider Train 的问题和 schema 自己生成 SQL，教师模型再对学生实际走过的 token 前缀计算 token 级分布，学生用蒸馏损失学习教师反馈。它和在 gold SQL 上做离线蒸馏不同，训练分布来自学生自己的错误和边界情况。
 
-**必做版完成后，分配 1-2 天用于 OPD 单卡 smoke test。若教师模型加载、tokenizer 对齐或 rollout 生成在首轮无法稳定，停止扩展并回到主线。** 完成的条件是单卡 10-20 个优化步通过、学生 rollout 可重现、KL loss 有下降，并在固定的小型 Spider Dev 子集上与 SFT 对照且 SQL Execution Accuracy 不回退；不要期望三卡分布式在第一周通过。
+**必做版完成后，分配 1-2 天用于 OPD 单卡 smoke test。若教师模型加载、tokenizer 对齐或 rollout 生成在首轮无法稳定，停止扩展并回到主线。** 完成的条件是单卡 10-20 个优化步通过、学生 rollout 可重现、KL loss 有下降，并在固定的小型 Spider Dev 子集上与 SFT 对照且 Test Suite Accuracy 不回退；不要期望三卡分布式在第一周通过。
 
 #### 目标和模型选择
 
@@ -338,7 +338,7 @@ MVP 固定 `r=16`、`1 epoch`、attention 投影层和最终 Prompt，先保证�
 2. 学生生成 1 条 rollout（max_new_tokens=256），教师计算输出 token 的 top-k 分布
 3. 对 SQL 部分计算 forward KL（prompt 和 padding 按 mask 排除）
 4. 优化器步数 10-20 步，每步刷新 rollout
-5. 比较 SFT 与 SFT→OPD 的 Spider Dev Execution Accuracy
+5. 比较 SFT 与 SFT→OPD 的 Spider Dev Test Suite Accuracy
 
 #### 推荐首轮超参
 
@@ -382,7 +382,7 @@ DPO 报告：
 
 - chosen/rejected 的平均 log-prob
 - reward margin
-- Spider Execution Accuracy
+- Spider Test Suite Accuracy
 - BIRD Mini-Dev Execution Accuracy
 - 错误类型变化
 - 输出长度变化
@@ -402,7 +402,7 @@ GRPO 只在执行器奖励稳定后进行。第一轮使用少量问题、较小
 - KL 或策略漂移指标
 - 平均输出长度
 - 执行超时率
-- Spider Dev Execution Accuracy
+- Spider Dev Test Suite Accuracy
 
 GRPO 结果没有稳定提升时，优先检查奖励函数、SQL 执行隔离和候选采样质量。不要只根据 reward 曲线判断模型能力提升。
 
@@ -450,7 +450,7 @@ TP/PP 是否可用取决于模型结构、并行框架和配置约束，不能�
 - CPU 利用率、数据加载等待时间
 - 通信时间和 all-reduce 占比
 - 总训练时间
-- Spider Dev 的 Execution Accuracy 和 Exact Set Match
+- Spider Dev 的 Test Suite Accuracy 和可选 Exact Set Match 参考指标
 
 计算两个指标：
 
@@ -519,7 +519,7 @@ accelerate launch --num_processes 1 training/train_sft.py --config configs/sft_q
 
 多卡实验单独输出 `reports/distributed_scaling.csv`：
 
-| GPU 数 | 后端 | Global batch | 训练 token 数 | tokens/s | 扩展效率 | 峰值显存/卡 | 通信占比 | Spider Dev EX |
+| GPU 数 | 后端 | Global batch | 训练 token 数 | tokens/s | 扩展效率 | 峰值显存/卡 | 通信占比 | Spider Dev TSA |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|
 | 1 | DDP | 待测 | 待测 | 待测 | 1.00 | 待测 | 0 | 待测 |
 | 2 | DDP | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 | 待测 |
@@ -578,58 +578,31 @@ OPD 不直接套用 GRPO 的 rollout 拓扑。角色分离时可尝试 GPU 0 负
 
 ## 7. 代码和目录设计
 
+当前已经落地的目录保持按职责分层：
+
 ```text
-text2sql-posttrain/
-├── configs/
-│   ├── base_eval.yaml
-│   ├── sft_qlora.yaml
-│   ├── sft_qlora_single_gpu.yaml
-│   ├── sft_lora_bf16.yaml
-│   ├── dpo.yaml
-│   ├── grpo.yaml
-│   ├── opd.yaml
-│   ├── accelerate_1gpu.yaml
-│   ├── accelerate_3gpu.yaml
-│   ├── deepspeed_zero2.json
-│   └── deepspeed_zero3_smoke.json
+interview/
+├── README.md
+├── requirements-local.txt
 ├── data/
-│   ├── raw/
 │   ├── processed/
-│   └── manifests/
+│   └── spider/
+├── docs/
+│   ├── project_plan.md
+│   └── phases/
+│       ├── phase_1_commands.md
+│       └── phase_1_results.md
 ├── scripts/
-│   ├── download_spider.py
-│   ├── build_schema_prompt.py
-│   ├── generate_candidates.py
-│   ├── build_preference_pairs.py
-│   ├── generate_opd_rollouts.py
-│   ├── score_teacher_topk.py
-│   ├── evaluate_sql.py
-│   ├── ddp_smoke.py
-│   ├── benchmark_distributed.py
-│   ├── run_vllm_benchmark.py
-│   └── run_sql_executor.py
+│   ├── run_baseline.py
+│   ├── run_sql_executor.py
+│   └── sample_spider_dev.py
 ├── tests/
 │   └── test_sql_sandbox.py
-├── training/
-│   ├── train_sft.py
-│   ├── train_dpo.py
-│   ├── train_grpo.py
-│   └── train_opd.py
-├── evaluation/
-│   ├── spider_runner.py
-│   ├── bird_runner.py
-│   ├── metrics.py
-│   ├── opd_metrics.py
-│   └── error_analysis.py
-├── reports/
-│   ├── baseline.json
-│   ├── experiment_table.csv
-│   ├── distributed_scaling.csv
-│   ├── sandbox_security.csv
-│   ├── opd_experiment.csv
-│   └── error_cases.jsonl
-└── README.md
+└── third_party/
+    └── test-suite-sql-eval/  # 本地准备，已被 .gitignore 排除
 ```
+
+后续训练和扩展评测再按职责新增 `configs/`、`training/`、`evaluation/` 和 `reports/`。这些目录没有实现前不提前创建空文件或占位脚本。
 
 每次实验生成一个 manifest，至少包含：
 
@@ -726,9 +699,9 @@ OPD 实验的 manifest 将 `algorithm` 设为 `opd`，填写固定的 `teacher_m
 
 我先用 Qwen2.5-Coder-3B-Instruct 在 Spider Dev 上建立 Base 基线，保存每条生成 SQL、执行结果和错误类型。基线阶段重点观察 schema linking、JOIN 条件、WHERE 过滤、聚合和 SQL 格式等错误。随后只改变 schema 输入和 Prompt，确认哪些问题可以通过输入构造解决。
 
-在固定 Prompt 后，我用 Spider Train 的 `sft_train` 做 QLoRA-SFT，再用同一套评测协议比较 Base、Prompt 和 SFT。SFT 之后立即运行固定版本的 BIRD Mini-Dev，检查长 schema、多数据库、JOIN、聚合和嵌套查询上的跨数据集变化。模型选择规则冻结后，再运行与 Mini-Dev 样本互斥的 BIRD holdout。这里使用实际结果填写：Spider Execution Accuracy 从 `[Base EX]` 变为 `[SFT EX]`，BIRD Mini-Dev 从 `[Base BIRD EX]` 变为 `[SFT BIRD EX]`，holdout 为 `[BIRD holdout EX]`，差异按数据库和错误类型展开。
+在固定 Prompt 后，我用 Spider Train 的 `sft_train` 做 QLoRA-SFT，再用同一套评测协议比较 Base、Prompt 和 SFT。SFT 之后立即运行固定版本的 BIRD Mini-Dev，检查长 schema、多数据库、JOIN、聚合和嵌套查询上的跨数据集变化。模型选择规则冻结后，再运行与 Mini-Dev 样本互斥的 BIRD holdout。这里使用实际结果填写：Spider Test Suite Accuracy 从 `[Base TSA]` 变为 `[SFT TSA]`，BIRD Mini-Dev 从 `[Base BIRD EX]` 变为 `[SFT BIRD EX]`，holdout 为 `[BIRD holdout EX]`，差异按数据库和错误类型展开。
 
-DPO 数据不是随机拼接的。模型为留出的 prompt 生成多个候选 SQL，我先经过安全检查和只读沙箱执行，再优先选择“语法合法但执行结果错误”的 hard negative，例如过滤条件、JOIN 条件或聚合字段只错一处。首轮先验证 100 个 prompt 的生成和筛选 yield，再按耗时决定是否扩充。DPO 结果使用 `[SFT EX]`、`[SFT→DPO EX]` 和可选的 `[继续 SFT EX]` 对照说明。没有继续 SFT 对照时，我会把结论表述为观测到的顺序实验差异，不把它说成 DPO 单独带来的因果提升。
+DPO 数据不是随机拼接的。模型为留出的 prompt 生成多个候选 SQL，我先经过安全检查和只读沙箱执行，再优先选择“语法合法但执行结果错误”的 hard negative，例如过滤条件、JOIN 条件或聚合字段只错一处。首轮先验证 100 个 prompt 的生成和筛选 yield，再按耗时决定是否扩充。DPO 结果使用 `[SFT TSA]`、`[SFT→DPO TSA]` 和可选的 `[继续 SFT TSA]` 对照说明。没有继续 SFT 对照时，我会把结论表述为观测到的顺序实验差异，不把它说成 DPO 单独带来的因果提升。
 
 执行器也是项目的一部分。模型输出被视为不可信输入，我使用只读 URI、SQLite authorizer、progress handler、worker 超时和资源限制构建沙箱。对抗测试分别验证危险语句的执行前拒绝、资源昂贵查询的限时中止、安全 SELECT 的正常通过、错误分类和数据库无副作用。
 
