@@ -1,21 +1,21 @@
 # 正式结果汇总
 
-本文档只收录满足 `docs/experiment_protocol.md` 的完整结果。开发样本、短训练、恢复验证和无法定位原始产物的数字放在实验日志或问题发现文档中，不进入正式表格。
+本文档记录满足固定评测协议的完整结果。开发样本、短训练和恢复验证只记录在实验日志或问题发现文档中。
 
 ## 当前状态
 
-正式的 3B/7B × Base/Prompt v2 全量对照、完整 SFT、DPO、OPD、GRPO、多卡和 vLLM 结果尚未完成。当前已有的 50 条开发结果和 QLoRA 恢复结果属于验证材料。
+阶段一 3B/7B × Base/Prompt v2 四组全量对照已完成。后训练使用的 3B Prompt 已冻结为 `base`。完整 SFT、DPO、OPD、GRPO、多卡和 vLLM 结果尚未完成。
 
 ## Spider 基线
 
-| 模型 | Prompt | 样本数 | TSA | Exact Set Match | 产物 | 状态 |
+| 模型 | Prompt | 样本数 | Execution Acc | Exact Match | 产物 | 状态 |
 |---|---|---:|---:|---:|---|---|
-| 3B | Base | 待正式运行 | - | - | `outputs/spider_dev_full/3b_base/` | planned |
-| 3B | Prompt v2 | 待正式运行 | - | - | `outputs/spider_dev_full/3b_prompt_v2/` | planned |
-| 7B | Base | 待正式运行 | - | - | `outputs/spider_dev_full/7b_base/` | planned |
-| 7B | Prompt v2 | 待正式运行 | - | - | `outputs/spider_dev_full/7b_prompt_v2/` | planned |
+| 3B | Base | 1,034 | 0.679 | 0.328 | `/home/featurize/data/outputs/spider_dev_full/3b_base/` | completed |
+| 3B | Prompt v2 | 1,034 | 0.673 | 0.332 | `/home/featurize/data/outputs/spider_dev_full/3b_prompt_v2/` | completed |
+| 7B | Base | 1,034 | 0.802 | 0.441 | `/home/featurize/data/outputs/spider_dev_full/7b_base/` | completed |
+| 7B | Prompt v2 | 1,034 | 0.805 | 0.486 | `/home/featurize/data/outputs/spider_dev_full/7b_prompt_v2/` | completed |
 
-已有开发材料仅记录在 `docs/experiment_log.md` 和 `docs/problem_discovery.md`。
+难度分组分数、推理 manifest 和评测日志见 `docs/experiments/phase_01_baseline.md` 与 `docs/experiment_log.md`。按协议，SFT 采用 3B Base Prompt，其 Execution Acc 为 0.679，高于 Prompt v2 的 0.673。
 
 ## 训练对照
 

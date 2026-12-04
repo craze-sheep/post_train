@@ -2,7 +2,14 @@
 
 ## 状态
 
-`planned`
+`planned`（正式训练尚未开始；阶段一 Prompt 已冻结为 `base`，两个 SFT 数据集已完成渲染）
+
+## 数据准备
+
+- Prompt：`base`，与 `stage1_selected_3b_prompt` 一致。
+- `sft_train_prompted.jsonl`：3,782 条，跳过 0 条，SHA-256 `536cabd3219e86e5c102a8bef3c03ae6a481854c8c50f4932052498612f684fc`。
+- `algorithm_prompt_pool_prompted.jsonl`：945 条，跳过 0 条，SHA-256 `43d8a2649d553f915f6883065b480d0a2719f1c9771ca53c20f6e379904b950b`。
+- 渲染 manifest：`/home/featurize/data/processed/sft_train_prompted_manifest.json`、`/home/featurize/data/processed/algorithm_prompt_pool_prompted_manifest.json`。
 
 ## 正式训练
 

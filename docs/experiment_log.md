@@ -47,7 +47,7 @@
 
 ### 阶段一：全量 3B/7B × Base/Prompt v2
 
-- 状态：`running`
+- 状态：`completed`
 - 协议：`docs/experiment_protocol.md`
 - 阶段记录：`docs/experiments/phase_01_baseline.md`
 - 目标产物：`outputs/spider_dev_full/{3b_base,3b_prompt_v2,7b_base,7b_prompt_v2}/`
@@ -57,7 +57,7 @@
 
 | 字段 | 内容 |
 |---|---|
-| 状态 | `推理完成，待 TSA 评测` |
+| 状态 | `推理和执行准确率评测完成` |
 | 设备 | RTX 4090 24GB |
 | 模型 | `Qwen/Qwen2.5-Coder-3B-Instruct`（ModelScope，本地 `snapshots/master`） |
 | Prompt | `base` |
@@ -70,7 +70,36 @@
 | 截断 | 0 条 |
 | 错误 | 0 条 |
 | index checksum | `56876141ff3a5d19e1c204b74ff6bb659cfa18bbd5eb0e6d63272c278203c4f7` |
-| TSA | 待 evaluator 运行后填写 |
+| 官方 evaluator 执行准确率 | 全部 0.679；Easy 0.839，Medium 0.709，Hard 0.575，Extra 0.470 |
+| Exact Match | 全部 0.328 |
+
+#### 2026-12-04：阶段一四组全量评测完成
+
+| 字段 | 内容 |
+|---|---|
+| 状态 | 四组推理和 evaluator 运行完成，阶段一完成 |
+| 设备 | RTX 4090，单卡 |
+| 数据 | Spider Dev 全量 1,034 条；四组 manifest 的 index checksum 相同 |
+| evaluator | 官方 Test Suite evaluator，`--etype exec` |
+| 命令 | `bash trush/commands_phase01.sh tsa 3b_base base`；`bash trush/commands_phase01.sh tsa 3b_prompt_v2 prompt_v2`；`bash trush/commands_phase01.sh tsa 7b_base base`；`bash trush/commands_phase01.sh tsa 7b_prompt_v2 prompt_v2` |
+| `3b_base` | Execution Acc 0.679；Exact Match 0.328；Easy/Medium/Hard/Extra 为 0.839/0.709/0.575/0.470 |
+| `3b_prompt_v2` | Execution Acc 0.673；Exact Match 0.332；Easy/Medium/Hard/Extra 为 0.831/0.702/0.592/0.446 |
+| `7b_base` | Execution Acc 0.802；Exact Match 0.441；Easy/Medium/Hard/Extra 为 0.919/0.827/0.782/0.578 |
+| `7b_prompt_v2` | Execution Acc 0.805；Exact Match 0.486；Easy/Medium/Hard/Extra 为 0.923/0.827/0.759/0.614 |
+| 预测产物 | `/home/featurize/data/outputs/spider_dev_full/{3b_base,3b_prompt_v2,7b_base,7b_prompt_v2}/`，四组 manifest 均为 `status=complete` 且完成 1,034 条 |
+| evaluator 输出 | 四个单元目录下的 `tsa_eval.log` |
+| Prompt 决策 | 3B Base 高于 Prompt v2 0.006，冻结 `stage1_selected_3b_prompt=base` |
+
+#### 2026-12-04：SFT Prompt 渲染
+
+| 字段 | 内容 |
+|---|---|
+| 状态 | `completed`，两个数据集均全量渲染，跳过 0 条 |
+| Prompt 版本 | `base`，根据阶段一 3B Execution Acc 选择 |
+| 命令 | `PROMPT_VERSION=base bash trush/03b_render_sft_prompts.sh` |
+| `sft_train` | 3,782/3,782 行；`/home/featurize/data/processed/sft_train_prompted.jsonl`；SHA-256 `536cabd3219e86e5c102a8bef3c03ae6a481854c8c50f4932052498612f684fc` |
+| `algorithm_prompt_pool` | 945/945 行；`/home/featurize/data/processed/algorithm_prompt_pool_prompted.jsonl`；SHA-256 `43d8a2649d553f915f6883065b480d0a2719f1c9771ca53c20f6e379904b950b` |
+| manifest | `/home/featurize/data/processed/sft_train_prompted_manifest.json`、`/home/featurize/data/processed/algorithm_prompt_pool_prompted_manifest.json` |
 
 ### 阶段二：Schema 表示消融
 
