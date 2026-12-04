@@ -15,4 +15,6 @@
 | 3B Base | - | - | - | - | - | - | planned |
 | 3B SFT | - | - | - | - | - | - | planned |
 | 3B DPO | - | - | - | - | - | - | planned |
+| 7B Base | - | - | - | - | - | - | planned |
+| 7B SFT | - | - | - | - | - | - | planned |
 | 最终模型 | - | - | - | - | - | - | planned |

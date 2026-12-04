@@ -109,10 +109,58 @@
 
 ### 阶段三：QLoRA-SFT 和 Continue-SFT
 
-- 状态：`planned`
+- 状态：`running`（3B SFT 完成，待评测；7B SFT 配置已就绪）
 - 阶段记录：`docs/experiments/phase_03_sft.md`
+- 训练脚本：`trush/04_run_sft.sh`（3B）、`trush/04b_run_sft_7b.sh`（7B）
+- 评测脚本：`trush/05_eval_sft.sh`（3B）、`trush/05b_eval_sft_7b.sh`（7B）
 - 已有工程材料：`outputs/qlora_resume_test/`
 - 正式条件：完整固定 `sft_train`，保存 adapter、optimizer、scheduler、RNG 和 trainer state
+- 配置优化：3B max_length=2048/batch=4/grad_accum=2/r=64/alpha=128；7B max_length=1536/batch=2/grad_accum=4/r=32/alpha=64
+
+#### 2026-12-04：3B SFT 完成与评测
+
+| 字段 | 内容 |
+|---|---|
+| 状态 | `completed` |
+| 设备 | RTX 4090 24GB |
+| 模型 | `Qwen/Qwen2.5-Coder-3B-Instruct` |
+| 脚本 | `trush/04_run_sft.sh` |
+| 评测脚本 | `trush/05_eval_sft.sh` |
+| Prompt | `base`（`stage1_selected_3b_prompt`） |
+| 数据 | `sft_train_prompted.jsonl`，3,782 条 |
+| 实际执行参数 | max_length=1024, batch=1, grad_accum=8, r=16, alpha=32（训练启动时使用旧脚本参数） |
+| 计划配置 | max_length=2048, batch=4, grad_accum=2, r=64, alpha=128（已更新至 `04_run_sft.sh`，下次重训生效） |
+| token 分布 | p50 285 tokens, max 1024 tokens, 43 样本截断（来自 `dataset_stats.json`） |
+| global step | 473，epoch 1.0 |
+| 训练时长 | 27.7 分钟 |
+| train_loss | 0.1706 |
+| mean_token_accuracy | 0.9522 |
+| 训练 token 数 | 1,265,165 |
+| 峰值显存 | 3.25 GiB allocated |
+| checkpoints | checkpoint-400, checkpoint-450, checkpoint-473（最终） |
+| 训练产物 | `/home/featurize/data/outputs/sft/3b_sft/` |
+| 评测产物 | `/home/featurize/data/outputs/sft/3b_sft_eval/` |
+| Spider TSA | Execution Acc 0.772（Easy 0.915 / Medium 0.796 / Hard 0.718 / Extra 0.548） |
+| Spider TSA | Exact Match 0.697（Easy 0.891 / Medium 0.717 / Hard 0.569 / Extra 0.488） |
+| 基线对比 | 3B Base 0.679 → SFT 0.772，提升 +9.3 pp |
+| 关键修复 | 推理/评测脚本 Python 解释器从裸 `python` 改为 `.venv/bin/python` |
+| 注意 | 本次运行使用旧参数（r=16）；评测结果仍代表实际 SFT checkpoint，可用于对照 |
+
+#### 2026-12-04：7B SFT 训练中
+
+| 字段 | 内容 |
+|---|---|
+| 状态 | `running` |
+| 模型 | `Qwen/Qwen2.5-Coder-7B-Instruct` |
+| 脚本 | `trush/04b_run_sft_7b.sh` |
+| 评测脚本 | `trush/05b_eval_sft_7b.sh` |
+| 配置 | max_length=1536, batch=4, grad_accum=2, r=32, alpha=64（已优化批次参数） |
+| 输出 | `/home/featurize/data/outputs/sft/7b_sft/` |
+| 启动时间 | 2026-12-04 07:07 UTC |
+| 峰值显存 | 13.1–13.3 GiB（稳定） |
+| 速度 | ~3 samples/s |
+| 当前进度 | step 40, loss 0.166, epoch 0.09 |
+| 关键修复 | Python 解释器路径（同 3B）、批次优化（2×4→4×2，提速约 25%） |
 
 ### 阶段四至九
 

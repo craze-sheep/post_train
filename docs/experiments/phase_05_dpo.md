@@ -4,6 +4,10 @@
 
 `planned`
 
+## 范围
+
+DPO 主实验使用 3B 模型（训练主线），7B 可选（需额外计算预算）。
+
 ## 数据生成
 
 使用完整 `algorithm_prompt_pool`，每题生成 8 个候选。chosen 必须执行正确，rejected 优先使用可执行但结果错误的 hard negative。记录候选执行结果、错误类别、等价过滤和有效 pair yield。

@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-阶段一 3B/7B × Base/Prompt v2 四组全量对照已完成。后训练使用的 3B Prompt 已冻结为 `base`。完整 SFT、DPO、OPD、GRPO、多卡和 vLLM 结果尚未完成。
+阶段一 3B/7B × Base/Prompt v2 四组全量对照已完成。后训练使用的 Prompt 已冻结为 `base`。3B SFT 训练完成（待评测），7B SFT 配置已就绪。DPO、OPD、GRPO、多卡和 vLLM 结果尚未完成。
 
 ## Spider 基线
 
@@ -21,11 +21,13 @@
 
 | 模型 | 初始化 | 算法 | Spider TSA | `bird_dev` EX | `bird_holdout` EX | 训练 token | GPU 时长 | 状态 |
 |---|---|---|---:|---:|---:|---:|---:|---|
-| 3B | Base | QLoRA-SFT | - | - | - | - | - | planned |
+| 3B | Base | QLoRA-SFT | 0.772 | - | - | 1,265,165 | 27.7 min | completed |
 | 3B | SFT | Continue-SFT | - | - | - | - | - | planned |
 | 3B | SFT | DPO | - | - | - | - | - | planned |
 | 3B | SFT | OPD | - | - | - | - | - | planned |
 | 3B | SFT | GRPO | - | - | - | - | - | planned |
+| 7B | Base | QLoRA-SFT | - | - | - | - | - | planned |
+| 7B | SFT | Continue-SFT | - | - | - | - | - | planned |
 
 ## 系统效率
 

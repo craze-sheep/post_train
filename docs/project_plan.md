@@ -78,7 +78,7 @@ Spider Dev 完整 1,034 条样本上运行以下四个单元：
 
 ### 2.3 训练与优化对照
 
-训练主线以 3B 为学生模型，所有训练数据来自 Spider Train：
+训练主线以 3B 为学生模型，所有训练数据来自 Spider Train。7B 作为规模对照完成 SFT 和 Continue-SFT。
 
 | 单元 | 基座 checkpoint | 训练 Prompt | 算法 | 主要问题 |
 |---|---|---|---|---|
@@ -88,8 +88,10 @@ Spider Dev 完整 1,034 条样本上运行以下四个单元：
 | `3b_dpo_beta_0_05` / `3b_dpo_beta_0_2` | `3b_sft` checkpoint | 同一冻结 Prompt | DPO beta 敏感性对照 | 与 beta 0.1 主实验比较偏好强度影响 |
 | `3b_opd` | `3b_sft` checkpoint | 同一冻结 Prompt | OPD | 7B 教师 token 分布是否改善学生策略 |
 | `3b_grpo` | `3b_sft` checkpoint | 同一冻结 Prompt | GRPO | 执行反馈是否能直接优化 SQL 策略 |
+| `7b_sft` | 7B Base | 同一冻结 Prompt | QLoRA-SFT | 7B 规模对照 |
+| `7b_continue_sft` | `7b_sft` checkpoint | 同一冻结 Prompt | 继续 SFT | 7B 规模对照控制 |
 
-所有训练单元都回到阶段一的四组基线比较，训练过程本身使用同一个冻结的 3B Prompt。DPO 必须与 `3b_continue_sft` 对照，以区分偏好目标和额外训练量的影响。OPD、GRPO 也要报告训练 token、更新步数和 GPU 时长。
+所有训练单元都回到阶段一的四组基线比较，训练过程本身使用同一个冻结的 Prompt（3B 和 7B 共用）。DPO 必须与 `3b_continue_sft` 对照，以区分偏好目标和额外训练量的影响。OPD、GRPO 也要报告训练 token、更新步数和 GPU 时长。
 
 四组基线完成后，根据预先声明的规则选定后训练使用的 Prompt：采用 3B 在 Spider Dev TSA 较高的版本；若分数相同，采用 Base。这个版本记为 `stage1_selected_3b_prompt`，选择结果、规则和开发集结果在 SFT 开始前记录并冻结。SFT、DPO、OPD 和 GRPO 均使用这个冻结版本，不能在后续阶段按结果重新选择 Prompt。
 
