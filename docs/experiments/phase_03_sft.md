@@ -2,7 +2,7 @@
 
 ## 状态
 
-`running`（3B SFT 训练完成并评测完毕；7B SFT 训练中）
+`running`（3B SFT 完成并评测；7B SFT 完成并评测；3B Continue-SFT 完成并评测；7B Continue-SFT 完成并评测）
 
 ## 数据准备
 
@@ -56,9 +56,9 @@ Continue-SFT 从同一 SFT checkpoint 开始，使用同一 `algorithm_prompt_po
 
 | 单元 | 模型 | Spider TSA | `bird_dev` EX | 训练 token | GPU 时长 | 状态 |
 |---|---|---:|---:|---:|---:|---|
-| SFT | 3B | 0.772 EX / 0.697 EM | - | 1,265,165 | 27.7 min | completed |
-| Continue-SFT | 3B | - | - | - | - | planned |
-| SFT | 7B | - | - | - | - | running |
-| Continue-SFT | 7B | - | - | - | - | planned |
+| SFT | 3B | 0.772 EX / 0.697 EM | 0.2441 | 1,265,165 | 27.7 min | completed |
+| Continue-SFT | 3B | 0.746 EX / 0.674 EM | 0.2373 | 319,122 | ~7.2 min | completed |
+| SFT | 7B | 0.810 EX / 0.742 EM | 0.2990 | ~1,078,470 | ~21 min | completed |
+| Continue-SFT | 7B | 0.791 EX / 0.723 EM | 0.2990 | 325,877 | ~5.4 min | completed |
 
 已有 checkpoint 恢复验证见 `outputs/qlora_resume_test/`，它只证明训练状态可恢复，不替代正式 SFT 结果。

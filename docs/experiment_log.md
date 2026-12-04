@@ -109,7 +109,7 @@
 
 ### 阶段三：QLoRA-SFT 和 Continue-SFT
 
-- 状态：`running`（3B SFT 完成，待评测；7B SFT 配置已就绪）
+- 状态：`completed`（3B SFT 完成并评测；7B SFT 完成并评测；3B Continue-SFT 完成并评测；7B Continue-SFT 完成并评测）
 - 阶段记录：`docs/experiments/phase_03_sft.md`
 - 训练脚本：`trush/04_run_sft.sh`（3B）、`trush/04b_run_sft_7b.sh`（7B）
 - 评测脚本：`trush/05_eval_sft.sh`（3B）、`trush/05b_eval_sft_7b.sh`（7B）
@@ -146,32 +146,122 @@
 | 关键修复 | 推理/评测脚本 Python 解释器从裸 `python` 改为 `.venv/bin/python` |
 | 注意 | 本次运行使用旧参数（r=16）；评测结果仍代表实际 SFT checkpoint，可用于对照 |
 
-#### 2026-12-04：7B SFT 训练中
+#### 2026-12-04：7B SFT 完成与评测
 
 | 字段 | 内容 |
 |---|---|
-| 状态 | `running` |
+| 状态 | `completed` |
+| 设备 | RTX 4090 24GB |
 | 模型 | `Qwen/Qwen2.5-Coder-7B-Instruct` |
 | 脚本 | `trush/04b_run_sft_7b.sh` |
 | 评测脚本 | `trush/05b_eval_sft_7b.sh` |
-| 配置 | max_length=1536, batch=4, grad_accum=2, r=32, alpha=64（已优化批次参数） |
-| 输出 | `/home/featurize/data/outputs/sft/7b_sft/` |
-| 启动时间 | 2026-12-04 07:07 UTC |
-| 峰值显存 | 13.1–13.3 GiB（稳定） |
-| 速度 | ~3 samples/s |
-| 当前进度 | step 40, loss 0.166, epoch 0.09 |
+| Prompt | `base`（`stage1_selected_7b_prompt`） |
+| 数据 | `sft_train_prompted.jsonl`，3,782 条 |
+| 实际执行参数 | max_length=1536, batch=4, grad_accum=2, r=32, alpha=64, dropout=0.05 |
+| token 分布 | p50 285 tokens, max 1536 tokens, 28 样本截断（schema-truncated） |
+| trainable params | 80.74M in 392 tensors |
+| global step | 473，epoch 1.0 |
+| 训练时长 | ~21 分钟（07:07:05 → 07:28:43 UTC） |
+| final train_loss | ~0.084（step 470: 0.0844） |
+| 训练 token 数 | 计算值约 1,078,470（3782 × 285） |
+| 峰值显存 | 13.27 GiB allocated / 14.42 GiB reserved |
+| checkpoints | checkpoint-400, checkpoint-450, checkpoint-473（最终） |
+| adapter 大小 | 155M adapter_model.safetensors |
+| 训练产物 | `/home/featurize/data/outputs/sft/7b_sft/` |
+| 评测产物 | `/home/featurize/data/outputs/sft/7b_sft_eval/` |
+| Spider TSA | Execution Acc 0.810（Easy 0.931 / Medium 0.850 / Hard 0.724 / Extra 0.614） |
+| Spider TSA | Exact Match 0.742（Easy 0.891 / Medium 0.796 / Hard 0.609 / Extra 0.512） |
+| 基线对比 | 7B Base EX 0.802 / EM 0.441 → SFT EX 0.810 / EM 0.742，EX +0.8 pp，EM +30.1 pp |
+| vs 3B SFT | 3B SFT EX 0.772 / EM 0.697 → 7B SFT EX 0.810 / EM 0.742，EX +3.8 pp，EM +4.5 pp |
 | 关键修复 | Python 解释器路径（同 3B）、批次优化（2×4→4×2，提速约 25%） |
+| 注意 | EM 提升显著（+30.1 pp），表明 SFT 大幅提升了 SQL 格式和语法精确度 |
+
+#### 2026-12-04：3B Continue-SFT 完成与评测
+
+| 字段 | 内容 |
+|---|---|
+| 状态 | `completed` |
+| 设备 | RTX 4090 24GB |
+| 模型 | `Qwen/Qwen2.5-Coder-3B-Instruct` |
+| 初始化 | `/home/featurize/data/outputs/sft/3b_sft` adapter via `--init-from-adapter` |
+| 脚本 | `trush/04c_run_continue_sft_3b.sh` |
+| 评测脚本 | `trush/05c_eval_continue_sft_3b.sh` |
+| Prompt | `base`（继承自 SFT checkpoint） |
+| 数据 | `algorithm_prompt_pool_prompted.jsonl`，945 条 |
+| 实际执行参数 | max_length=1024, batch=1, grad_accum=8, r=16, alpha=32, dropout=0.05 |
+| token 分布 | p50 277 tokens, max 1024 tokens, 16 样本截断（schema-truncated） |
+| trainable params | 继承自 3B SFT |
+| global step | 119，epoch 1.0 |
+| 训练时长 | ~7.2 分钟（431.5s） |
+| final train_loss | 0.1419 |
+| 训练 token 数 | 319,122 |
+| 峰值显存 | 3.25 GiB allocated / 3.33 GiB reserved |
+| checkpoints | checkpoint-100, checkpoint-119（最终） |
+| 训练产物 | `/home/featurize/data/outputs/sft/3b_continue_sft/` |
+| 评测产物 | `/home/featurize/data/outputs/sft/3b_continue_sft_eval/` |
+| Spider TSA | Execution Acc 0.746（Easy 0.887 / Medium 0.783 / Hard 0.655 / Extra 0.530） |
+| Spider TSA | Exact Match 0.674（Easy 0.843 / Medium 0.722 / Hard 0.511 / Extra 0.464） |
+| vs 3B SFT | 3B SFT EX 0.772 / EM 0.697 → Continue-SFT EX 0.746 / EM 0.674，轻微回退（-2.6 pp EX / -2.3 pp EM） |
+| 目的 | 作为 DPO 的 token-matched 控制，Continue-SFT 在较小数据集上训练，轻微回退属预期 |
+
+#### 2026-12-04：7B Continue-SFT 完成与评测
+
+| 字段 | 内容 |
+|---|---|
+| 状态 | `completed` |
+| 设备 | RTX 4090 24GB |
+| 模型 | `Qwen/Qwen2.5-Coder-7B-Instruct` |
+| 初始化 | `/home/featurize/data/outputs/sft/7b_sft` adapter via `--init-from-adapter` |
+| 脚本 | `trush/04d_run_continue_sft_7b.sh` |
+| 评测脚本 | `trush/05d_eval_continue_sft_7b.sh` |
+| Prompt | `base`（继承自 SFT checkpoint） |
+| 数据 | `algorithm_prompt_pool_prompted.jsonl`，945 条 |
+| 实际执行参数 | max_length=1536, batch=4, grad_accum=2, r=32, alpha=64, dropout=0.05 |
+| token 分布 | p50 277 tokens, max 1536 tokens, 13 样本截断（schema-truncated） |
+| trainable params | 80.74M in 392 tensors（继承自 7B SFT） |
+| global step | 119，epoch 1.0 |
+| 训练时长 | ~5.4 分钟（323s） |
+| final train_loss | 0.087 |
+| 训练 token 数 | 325,877 |
+| 峰值显存 | 13.27 GiB allocated / 13.97 GiB reserved |
+| checkpoints | checkpoint-100, checkpoint-119（最终） |
+| adapter 大小 | 155M adapter_model.safetensors |
+| 训练产物 | `/home/featurize/data/outputs/sft/7b_continue_sft/` |
+| 评测产物 | `/home/featurize/data/outputs/sft/7b_continue_sft_eval/` |
+| Spider TSA | Execution Acc 0.791（Easy 0.931 / Medium 0.839 / Hard 0.678 / Extra 0.572） |
+| Spider TSA | Exact Match 0.723（Easy 0.895 / Medium 0.789 / Hard 0.575 / Extra 0.446） |
+| vs 7B SFT | 7B SFT EX 0.810 / EM 0.742 → Continue-SFT EX 0.791 / EM 0.723，轻微回退（-1.9 pp EX / -1.9 pp EM） |
+| 目的 | 作为 DPO 的 token-matched 控制，Continue-SFT 在较小数据集上训练，轻微回退属预期 |
 
 ### 阶段四至九
 
 | 阶段 | 状态 | 记录 |
 |---|---|---|
-| BIRD 跨数据集泛化 | `blocked`，`data/bird/` 未就位 | `docs/experiments/phase_04_bird.md` |
+| BIRD 跨数据集泛化 | `completed` | `docs/experiments/phase_04_bird.md` |
 | DPO | `planned` | `docs/experiments/phase_05_dpo.md` |
 | OPD | `planned` | `docs/experiments/phase_06_opd.md` |
 | GRPO | `planned` | `docs/experiments/phase_07_grpo.md` |
 | DDP/ZeRO/分布式评测 | `planned` | `docs/experiments/phase_08_distributed.md` |
 | vLLM 部署与压测 | `planned` | `docs/experiments/phase_09_vllm.md` |
+
+#### 2026-12-04：阶段四 BIRD 跨数据集泛化完成
+
+| 字段 | 内容 |
+|---|---|
+| 状态 | `completed` |
+| 设备 | RTX 4090 24GB |
+| 数据 | BIRD dev 2024-06-27；bird_dev 1,020 条 / 7 DB；bird_holdout 514 条 / 4 DB |
+| 评测脚本 | `trush/06_eval_bird.sh`；`scripts/run_bird_baseline.py`；`scripts/eval_bird.py` |
+| 评测方法 | Execution Accuracy，subprocess 超时 30s，gold 缓存复用 |
+| `3b_base` | bird_dev 0.2480；bird_holdout 0.1070 |
+| `7b_base` | bird_dev 0.2990；bird_holdout 0.1809 |
+| `3b_sft` | bird_dev 0.2441；bird_holdout 0.1323 |
+| `7b_sft` | bird_dev 0.2990；bird_holdout 0.1459 |
+| `3b_continue_sft` | bird_dev 0.2373；bird_holdout 0.1167 |
+| `7b_continue_sft` | bird_dev 0.2990；bird_holdout 0.1440 |
+| 关键工程问题 | BIRD primary_keys 复合主键扁平化；SIGALRM 无法中断 SQLite C 扩展（改为 subprocess）；`ls` 在 `set -euo pipefail` 下无匹配时传播非零退出 |
+| 产物 | `/home/featurize/data/outputs/bird/{model_tag}/` |
+| gold 缓存 | `/home/featurize/data/bird/gold_cache_bird_dev.json`（1,017 条） |
 
 ## 新增记录模板
 
