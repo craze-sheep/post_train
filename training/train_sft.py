@@ -81,6 +81,14 @@ def parse_args(argv=None):
     parser.add_argument("--save-total-limit", type=int, default=None)
     parser.add_argument("--logging-steps", type=int, default=1)
     parser.add_argument("--resume-from-checkpoint", type=Path, default=None)
+    parser.add_argument(
+        "--init-from-adapter",
+        type=Path,
+        default=None,
+        help="Load LoRA adapter weights from this directory as initialization (for Continue-SFT). "
+             "Unlike --resume-from-checkpoint, this starts a fresh training run from epoch 0 "
+             "using the given adapter weights instead of random LoRA initialization.",
+    )
     parser.add_argument("--precision", choices=["bf16", "fp16"], default="bf16")
     parser.add_argument("--optim", default="paged_adamw_8bit")
     parser.add_argument("--attn-implementation", default="sdpa")
@@ -463,6 +471,17 @@ def main(argv=None):
         f"in {len(printable)} tensors",
         flush=True,
     )
+
+    if args.init_from_adapter is not None:
+        from peft.utils.save_and_load import set_peft_model_state_dict
+        import safetensors.torch
+
+        adapter_path = Path(args.init_from_adapter) / "adapter_model.safetensors"
+        if not adapter_path.is_file():
+            raise SystemExit(f"adapter file not found: {adapter_path}")
+        state_dict = safetensors.torch.load_file(str(adapter_path))
+        set_peft_model_state_dict(trainer.model, state_dict)
+        print(f"LoRA weights initialized from {args.init_from_adapter}", flush=True)
 
     checkpoint = None if args.resume_from_checkpoint is None else str(args.resume_from_checkpoint)
     result = trainer.train(resume_from_checkpoint=checkpoint)
