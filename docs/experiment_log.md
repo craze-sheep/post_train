@@ -238,7 +238,7 @@
 | 阶段 | 状态 | 记录 |
 |---|---|---|
 | BIRD 跨数据集泛化 | `completed` | `docs/experiments/phase_04_bird.md` |
-| DPO | `planned` | `docs/experiments/phase_05_dpo.md` |
+| DPO | `completed` | `docs/experiments/phase_05_dpo.md` |
 | OPD | `planned` | `docs/experiments/phase_06_opd.md` |
 | GRPO | `planned` | `docs/experiments/phase_07_grpo.md` |
 | DDP/ZeRO/分布式评测 | `planned` | `docs/experiments/phase_08_distributed.md` |
@@ -262,6 +262,35 @@
 | 关键工程问题 | BIRD primary_keys 复合主键扁平化；SIGALRM 无法中断 SQLite C 扩展（改为 subprocess）；`ls` 在 `set -euo pipefail` 下无匹配时传播非零退出 |
 | 产物 | `/home/featurize/data/outputs/bird/{model_tag}/` |
 | gold 缓存 | `/home/featurize/data/bird/gold_cache_bird_dev.json`（1,017 条） |
+
+#### 2026-12-04：阶段五 3B DPO 训练与评测完成
+
+| 字段 | 内容 |
+|---|---|
+| 状态 | `completed`（beta=0.1 主实验） |
+| 设备 | RTX 4090 24GB |
+| 初始模型 | `outputs/sft/3b_sft/merged` |
+| 偏好数据 | 945 题 × 8 候选（temperature 0.8）；执行过滤后 796 对（hard negative 194 / 非可执行 602） |
+| 训练配置 | QLoRA 4-bit nf4 + LoRA r=16/α=32；beta=0.1；lr 5e-5；1 epoch；effective batch 8 |
+| 训练时长 | 8.9 min（99 steps） |
+| 峰值显存 | 3.89 GiB |
+| train loss | 平均 0.233（ln2 起始 → 收敛区间 0.1–0.4） |
+| reward margin | 最终 ~5–6（step 99: 4.84） |
+| Spider TSA | Execution Acc **0.778**（3B SFT 0.772，+0.6 pp） |
+| bird_dev EX | **0.2059**（3B SFT 0.2441，**-3.8 pp**） |
+| 主要发现 | DPO 提升分布内（Spider）但损害跨数据集泛化（BIRD），偏好信号来自 Spider 数据库导致域外退化 |
+| 产物 | `outputs/dpo/3b_dpo_beta0.1/{checkpoint-final,merged}`；`outputs/dpo/3b_dpo_beta0.1_eval/` |
+| 待续 | beta 0.05/0.2 敏感性对照 |
+
+#### 2026-12-04：四个训练模型上传 HuggingFace Hub
+
+| 字段 | 内容 |
+|---|---|
+| 账号 | `craze-sheep` |
+| 3B SFT | https://huggingface.co/craze-sheep/Qwen2.5-Coder-3B-Spider-SFT |
+| 7B SFT | https://huggingface.co/craze-sheep/Qwen2.5-Coder-7B-Spider-SFT |
+| 3B Continue-SFT | https://huggingface.co/craze-sheep/Qwen2.5-Coder-3B-Spider-Continue-SFT |
+| 7B Continue-SFT | https://huggingface.co/craze-sheep/Qwen2.5-Coder-7B-Spider-Continue-SFT |
 
 ## 新增记录模板
 

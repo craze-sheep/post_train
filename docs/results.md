@@ -4,7 +4,9 @@
 
 ## 当前状态
 
-阶段一 3B/7B × Base/Prompt v2 四组全量对照已完成。后训练使用的 Prompt 已冻结为 `base`。3B SFT、7B SFT、3B Continue-SFT 和 7B Continue-SFT 均已完成训练与评测。DPO、OPD、GRPO、多卡和 vLLM 结果尚未完成。
+阶段一 3B/7B × Base/Prompt v2 四组全量对照已完成。后训练使用的 Prompt 已冻结为 `base`。3B SFT、7B SFT、3B Continue-SFT 和 7B Continue-SFT 均已完成训练与评测。3B DPO（β=0.1）已完成训练与评测：Spider TSA 微升（0.772 → 0.778），但 BIRD `bird_dev` EX 下降（0.2441 → 0.2059），呈分布内提升、跨数据集退化。beta 敏感性对照（0.05/0.2）、GRPO、多卡和 vLLM 结果尚未完成。
+
+四个训练模型已上传 HuggingFace（账号 `craze-sheep`）：Qwen2.5-Coder-{3B,7B}-Spider-{SFT,Continue-SFT}。
 
 ## Spider 基线
 
@@ -32,8 +34,7 @@ BIRD 评测使用 Execution Accuracy（执行准确率），基于子进程超�
 |---|---|---|---:|---:|---:|---:|---:|---|
 | 3B | Base | QLoRA-SFT | 0.772 EX / 0.697 EM | 0.2441 | 0.1323 | 1,265,165 | 27.7 min | completed |
 | 3B | SFT | Continue-SFT | 0.746 EX / 0.674 EM | 0.2373 | 0.1167 | 319,122 | ~7.2 min | completed |
-| 3B | SFT | DPO | - | - | - | - | - | planned |
-| 3B | SFT | OPD | - | - | - | - | - | planned |
+| 3B | SFT | DPO (β=0.1) | 0.778 EX / - EM | 0.2059 | - | 796 pairs | 8.9 min | completed |
 | 3B | SFT | GRPO | - | - | - | - | - | planned |
 | 7B | Base | QLoRA-SFT | 0.810 EX / 0.742 EM | 0.2990 | 0.1459 | ~1,078,470 | ~21 min | completed |
 | 7B | SFT | Continue-SFT | 0.791 EX / 0.723 EM | 0.2990 | 0.1440 | 325,877 | ~5.4 min | completed |
