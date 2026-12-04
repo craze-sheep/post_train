@@ -102,6 +102,7 @@ git clone https://github.com/craze-sheep/post_train.git .
 mkdir -p /home/featurize/data/third_party
 git clone https://github.com/taoyds/test-suite-sql-eval.git /home/featurize/data/third_party/test-suite-sql-eval
 git -C /home/featurize/data/third_party/test-suite-sql-eval checkout e97acc546ecbee8fa27fa8dbf025ef61493a876c
+```
 
 # 创建虚拟环境并安装依赖
 python3 -m venv .venv

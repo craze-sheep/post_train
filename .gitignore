@@ -37,5 +37,7 @@ testsuitedatabases.zip
 __MACOSX/
 
 # Featurize platform local directories
+.ssh/
+system/
 a_system/
 trush/
