@@ -45,11 +45,12 @@ BIRD 数据就位后解除 `docs/experiments/phase_04_bird.md` 中的阻塞标�
 
 ### 克隆后恢复 evaluator
 
-`third_party/test-suite-sql-eval/` 由上游独立仓库提供，固定 commit 为 `e97acc546ecbee8fa27fa8dbf025ef61493a876c`：
+`/home/featurize/data/third_party/test-suite-sql-eval/` 由上游独立仓库提供，固定 commit 为 `e97acc546ecbee8fa27fa8dbf025ef61493a876c`。该目录位于实例本地高速盘，实例销毁后需重新克隆：
 
 ```bash
-git clone https://github.com/taoyds/test-suite-sql-eval.git third_party/test-suite-sql-eval
-git -C third_party/test-suite-sql-eval checkout e97acc546ecbee8fa27fa8dbf025ef61493a876c
+mkdir -p /home/featurize/data/third_party
+git clone https://github.com/taoyds/test-suite-sql-eval.git /home/featurize/data/third_party/test-suite-sql-eval
+git -C /home/featurize/data/third_party/test-suite-sql-eval checkout e97acc546ecbee8fa27fa8dbf025ef61493a876c
 ```
 
 ## 基线推理

@@ -13,6 +13,8 @@ from pathlib import Path
 
 SPIDER_DIR = Path("/home/featurize/data/spider")
 OUTPUT_ROOT = Path("/home/featurize/data/outputs")
+ROOT = Path(__file__).resolve().parents[1]
+EVALUATOR_ROOT = Path("/home/featurize/data/third_party/test-suite-sql-eval")
 
 
 def sha256_file(path):
@@ -51,8 +53,7 @@ def apportion(capacities, total, rng):
 
 
 def classify_difficulty(rows, db_dir):
-    evaluator_root = ROOT / "third_party" / "test-suite-sql-eval"
-    sys.path.insert(0, str(evaluator_root))
+    sys.path.insert(0, str(EVALUATOR_ROOT))
     from evaluation import Evaluator
     from process_sql import Schema, get_schema, get_sql
 

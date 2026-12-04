@@ -27,7 +27,7 @@ data/bird/
 data/spider/database/
 data/spider/test_database/
 
-# Restore the upstream evaluator from the pinned commit described in the docs.
+# Legacy checkout location; restore the evaluator under /home/featurize/data/third_party.
 third_party/test-suite-sql-eval/
 testsuitedatabases.zip
 
@@ -38,3 +38,4 @@ __MACOSX/
 
 # Featurize platform local directories
 a_system/
+trush/

@@ -47,11 +47,30 @@
 
 ### 阶段一：全量 3B/7B × Base/Prompt v2
 
-- 状态：`planned`
+- 状态：`running`
 - 协议：`docs/experiment_protocol.md`
 - 阶段记录：`docs/experiments/phase_01_baseline.md`
 - 目标产物：`outputs/spider_dev_full/{3b_base,3b_prompt_v2,7b_base,7b_prompt_v2}/`
 - 正式条件：Spider Dev 1,034 条、FP16、batch size 1、greedy decoding、同一 evaluator
+
+#### 2026-12-03：3b_base 推理完成
+
+| 字段 | 内容 |
+|---|---|
+| 状态 | `推理完成，待 TSA 评测` |
+| 设备 | RTX 4090 24GB |
+| 模型 | `Qwen/Qwen2.5-Coder-3B-Instruct`（ModelScope，本地 `snapshots/master`） |
+| Prompt | `base` |
+| dtype | FP16 |
+| 数据 | Spider Dev 全量 1,034 条 |
+| 代码 commit | `295d8978e68e331f0c569a7ac2a717e1f4131eb1` |
+| 开始/结束 | 23:13:37 → 23:29:31 UTC，约 16 分钟 |
+| 产物 | `/home/featurize/data/outputs/spider_dev_full/3b_base/` |
+| SQL 提取 | ok 1034/1034，无 invalid/no_sql |
+| 截断 | 0 条 |
+| 错误 | 0 条 |
+| index checksum | `56876141ff3a5d19e1c204b74ff6bb659cfa18bbd5eb0e6d63272c278203c4f7` |
+| TSA | 待 evaluator 运行后填写 |
 
 ### 阶段二：Schema 表示消融
 

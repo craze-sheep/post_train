@@ -101,7 +101,7 @@ Spider Dev 完整 1,034 条样本上运行以下四个单元：
 - 开发数据：`data/spider/dev.json` 全量 1,034 条。
 - schema：`data/spider/tables.json`。
 - gold SQL：`data/spider/train_gold.sql`、`data/spider/dev_gold.sql`。
-- 官方 Test Suite evaluator 和数据库：`third_party/test-suite-sql-eval/`。
+- 官方 Test Suite evaluator 和数据库：`/home/featurize/data/third_party/test-suite-sql-eval/`。
 
 训练和开发样本按原始 `db_id`、问题 ID 和 SQL 保存。当前核验中，合并训练集与 Dev 按 `(db_id, normalized SQL)` 无重叠。训练数据不能包含 Dev 样本。每次正式运行记录两个训练 JSON、SQL、schema 和 evaluator 的 checksum。
 

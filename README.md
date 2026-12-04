@@ -69,6 +69,8 @@ git remote add origin git@github.com:craze-sheep/post_train.git
 │   └── database/
 ├── processed/                 # 处理后的训练数据（prepare_sft_data.py 生成）
 ├── bird/                      # BIRD 数据集（阶段四）
+├── third_party/
+│   └── test-suite-sql-eval/    # 官方 evaluator、评测资源和 Test Suite 数据库
 └── outputs/                   # 推理预测、checkpoint 和日志等原始产物
 ```
 
@@ -96,9 +98,10 @@ Featurize 平台上，仓库克隆到 `/home/featurize/work`（持久化云盘�
 cd /home/featurize/work
 git clone https://github.com/craze-sheep/post_train.git .
 
-# 恢复 Test Suite evaluator（固定 commit）
-git clone https://github.com/taoyds/test-suite-sql-eval.git third_party/test-suite-sql-eval
-git -C third_party/test-suite-sql-eval checkout e97acc546ecbee8fa27fa8dbf025ef61493a876c
+# 在本地高速盘恢复 Test Suite evaluator（固定 commit）
+mkdir -p /home/featurize/data/third_party
+git clone https://github.com/taoyds/test-suite-sql-eval.git /home/featurize/data/third_party/test-suite-sql-eval
+git -C /home/featurize/data/third_party/test-suite-sql-eval checkout e97acc546ecbee8fa27fa8dbf025ef61493a876c
 
 # 创建虚拟环境并安装依赖
 python3 -m venv .venv
@@ -126,11 +129,12 @@ python scripts/prepare_sft_data.py --spider-dir /home/featurize/data/spider --ou
 
 正式实验前需要准备 Spider 数据库、Test Suite evaluator 数据库、模型权重、CUDA 环境和持久化存储。所有正式实验使用完整固定数据划分，并把模型 revision、代码 commit、依赖版本、GPU、Prompt 和生成参数写入实验 manifest。
 
-`third_party/test-suite-sql-eval/` 是上游独立仓库，根仓库不直接追踪其工作树。克隆后执行下面的命令恢复固定 evaluator 版本：
+`/home/featurize/data/third_party/test-suite-sql-eval/` 是上游独立仓库，根仓库不直接追踪其工作树。它位于实例本地高速盘，实例销毁后需要按下面命令恢复固定 evaluator 版本：
 
 ```bash
-git clone https://github.com/taoyds/test-suite-sql-eval.git third_party/test-suite-sql-eval
-git -C third_party/test-suite-sql-eval checkout e97acc546ecbee8fa27fa8dbf025ef61493a876c
+mkdir -p /home/featurize/data/third_party
+git clone https://github.com/taoyds/test-suite-sql-eval.git /home/featurize/data/third_party/test-suite-sql-eval
+git -C /home/featurize/data/third_party/test-suite-sql-eval checkout e97acc546ecbee8fa27fa8dbf025ef61493a876c
 ```
 
 先运行沙箱测试和 Python 语法检查，再启动模型实验：
